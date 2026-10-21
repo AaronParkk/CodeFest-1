@@ -57,12 +57,12 @@ export default function PhillyMap({ layers, riskFilter, onPropertySelect, onNeig
       });
 
       L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        { subdomains: 'abcd', maxZoom: 19 }
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 19 }
       ).addTo(map);
 
       L.control.attribution({ position: 'bottomright', prefix: false })
-        .addAttribution('© <a href="https://carto.com/">CARTO</a> © <a href="https://www.openstreetmap.org/copyright">OSM</a>')
+        .addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>')
         .addTo(map);
 
       L.control.zoom({ position: 'topright' }).addTo(map);

@@ -58,6 +58,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+For local development, put credentials in `.env.local`. Cloudflare context
+lookups are disabled during `npm run dev` to avoid Wrangler authentication
+prompts. The housing map only needs `DATABASE_URL`; AI features additionally
+need a configured provider. To intentionally use Cloudflare bindings locally,
+set `CLOUDFLARE_DEV_ENABLED=true` in `.env.local` and restart the server.
+
 ### Environment Variables
 
 ```

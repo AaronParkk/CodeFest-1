@@ -1,3 +1,5 @@
+import { shouldUseCloudflareContext } from '@/lib/cf-env';
+
 export async function GET() {
   const keys = ['GROQ_API_KEY', 'PINECONE_API_KEY', 'DATABASE_URL'];
   const result: Record<string, string> = {};
@@ -5,6 +7,10 @@ export async function GET() {
   for (const key of keys) {
     if (process.env[key]) {
       result[key] = 'process.env ✓';
+      continue;
+    }
+    if (!shouldUseCloudflareContext()) {
+      result[key] = 'missing from local environment';
       continue;
     }
     try {
@@ -18,6 +24,10 @@ export async function GET() {
   }
 
   // Check Cloudflare AI binding
+  if (!shouldUseCloudflareContext()) {
+    result['CF_AI_BINDING'] = 'disabled in local development';
+    return Response.json(result);
+  }
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');
     const { env } = await getCloudflareContext({ async: true });

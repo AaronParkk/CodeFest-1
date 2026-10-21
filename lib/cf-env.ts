@@ -7,7 +7,14 @@
  */
 let _cfEnvCache: Record<string, string> | null = null;
 
+// Plain `next dev` uses .env.local. Wrangler's remote AI binding can open
+// authentication tabs, so accessing Cloudflare locally requires an opt-in.
+export function shouldUseCloudflareContext(): boolean {
+  return process.env.NODE_ENV !== 'development' || process.env.CLOUDFLARE_DEV_ENABLED === 'true';
+}
+
 async function getCfEnv(): Promise<Record<string, string>> {
+  if (!shouldUseCloudflareContext()) return {};
   if (_cfEnvCache !== null) return _cfEnvCache;
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');

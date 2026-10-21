@@ -1,6 +1,6 @@
 import Groq from 'groq-sdk';
 import OpenAI from 'openai';
-import { getCfVar } from './cf-env';
+import { getCfVar, shouldUseCloudflareContext } from './cf-env';
 
 export const HOLMES_SYSTEM_PROMPT = `You are Holmes AI - the civic intelligence engine of The Holmes Project, named after Thomas Holme, William Penn's surveyor who mapped Philadelphia in 1683. You know this city deeply: its housing crisis, vacant properties, blight patterns, evictions, displacement pressures, and the policy levers that actually move things.
 
@@ -65,9 +65,10 @@ interface AiConfig {
 
 const DEFAULT_CLOUDFLARE_MODEL = '@cf/meta/llama-3.1-8b-instruct';
 const DEFAULT_OPENAI_MODEL = 'gpt-4.1-mini';
-const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
 
 async function getCloudflareAiBinding(): Promise<AiConfig['cloudflareAi'] | undefined> {
+  if (!shouldUseCloudflareContext()) return undefined;
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');
     const { env } = await getCloudflareContext({ async: true });

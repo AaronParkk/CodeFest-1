@@ -74,14 +74,13 @@ export default function SignalMap({ riskFilter, showWifi, onSelectTract, onSelec
         attributionControl: false,
       });
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
       }).addTo(map);
 
       L.control.zoom({ position: 'topright' }).addTo(map);
       L.control.attribution({ position: 'bottomright', prefix: false })
-        .addAttribution('© CARTO © OpenStreetMap')
+        .addAttribution('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>')
         .addTo(map);
 
       mapRef.current = map;
