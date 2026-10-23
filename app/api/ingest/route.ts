@@ -40,7 +40,7 @@ const SOURCES = [
     name: 'violations',
     label: 'L&I Violations',
     url: cartoJsonUrl(
-      `SELECT cartodb_id, address, violationdate, violationtype, violationdescription, casestatus, ST_Y(the_geom) AS lat, ST_X(the_geom) AS lng FROM violations WHERE violationdate > NOW() - INTERVAL '2 years' AND the_geom IS NOT NULL LIMIT 5000`
+      `SELECT cartodb_id, address, violationdate, casetype AS violationtype, violationcodetitle AS violationdescription, casestatus, ST_Y(the_geom) AS lat, ST_X(the_geom) AS lng FROM violations WHERE violationdate > NOW() - INTERVAL '2 years' AND the_geom IS NOT NULL ORDER BY violationdate DESC, cartodb_id DESC LIMIT 5000`
     ),
     format: 'json' as const,
   },

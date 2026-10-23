@@ -1,6 +1,9 @@
 import { query } from './db';
 
-const BASE = 'https://raw.githubusercontent.com/appliedaistudio/inhibitor-lab/main/codefest/challenge-3-glass-box/sample_logs';
+// Upstream removed codefest/ from main in May 2026. Pin the published samples
+// to the revision that added set_b so these imports stay reproducible.
+const AUDIT_SAMPLE_REVISION = '450628eea848945ac63f8e114598699b045a28fa';
+const BASE = `https://raw.githubusercontent.com/appliedaistudio/inhibitor-lab/${AUDIT_SAMPLE_REVISION}/codefest/challenge-3-glass-box/sample_logs`;
 const CSV_URL_A  = `${BASE}/set_a/inhibitor_logs_set_a.csv`;
 const CSV_URL_B  = `${BASE}/set_b/inhibitor_logs_set_b.csv`;
 // Both sets carry identical JSONL — ingest set_a only to avoid duplicates
