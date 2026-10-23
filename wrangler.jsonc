@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "holmes",
+  // wrangler.jsonc
+  "name": "codefest-1",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-04-08",
   "compatibility_flags": ["nodejs_compat"],

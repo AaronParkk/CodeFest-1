@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       [neighborhood]
     ).catch(() => []);
 
-    let stats = { vacant: 0, avgBlight: 0, violations: 0, critical: 0, high: 0 };
+    const stats = { vacant: 0, avgBlight: 0, violations: 0, critical: 0, high: 0 };
 
     if (nbrRows.length > 0) {
       const geom = nbrRows[0].geojson?.geometry;

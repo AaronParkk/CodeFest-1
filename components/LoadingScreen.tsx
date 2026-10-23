@@ -205,7 +205,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
                 className="text-center text-lg"
                 style={{ fontFamily: 'Playfair Display, serif', color: 'var(--text-secondary)', fontStyle: 'italic' }}
               >
-                Mapping Philadelphia's Housing Crisis - Block by Block
+                Mapping Philadelphia&apos;s Housing Crisis - Block by Block
               </p>
 
               <p

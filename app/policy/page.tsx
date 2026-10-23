@@ -148,7 +148,7 @@ export default function PolicyPage() {
                 Why It Matters
               </p>
               <h2 className="text-xl font-bold mb-2" style={{ fontFamily: 'Syne', color: 'white' }}>
-                Philadelphia's vacancy crisis is not an abstract problem
+                Philadelphia&apos;s vacancy crisis is not an abstract problem
               </h2>
               <p className="text-sm leading-relaxed max-w-2xl" style={{ fontFamily: 'Playfair Display, serif', color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.8 }}>
                 Every blighted block is a compounding failure - of property ownership, public safety, municipal revenue, and community health. The numbers are real. So are the consequences.
@@ -205,7 +205,7 @@ export default function PolicyPage() {
             {/* Bottom callout */}
             <div className="mx-6 mb-6 px-5 py-4 rounded-xl" style={{ background: 'rgba(177,59,255,0.07)', border: '1px solid rgba(177,59,255,0.2)', borderLeft: '3px solid var(--electric)' }}>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.78 }}>
-                <span className="font-semibold" style={{ color: 'white' }}>The Holmes Project exists because the data already exists - it just wasn't connected.</span>{' '}
+                <span className="font-semibold" style={{ color: 'white' }}>The Holmes Project exists because the data already exists - it just wasn&apos;t connected.</span>{' '}
                 OpenDataPhilly publishes vacancy records, L&I violations, eviction filings, and property assessments. We pulled them together, scored every parcel with a machine learning blight index, and made the whole picture visible and queryable in real time. The policy brief generator below turns that data into actionable recommendations - for community organizers, city planners, and anyone who needs to make the case for intervention.
               </p>
             </div>

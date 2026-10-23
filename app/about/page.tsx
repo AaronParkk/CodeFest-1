@@ -125,17 +125,17 @@ export default function AboutPage() {
             >
               <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
                 In 1683, Thomas Holme laid a grid across a swampy river peninsula and called it Philadelphia -
-                the city of brotherly love. As William Penn's Surveyor General, he didn't just draw lines on parchment;
+                the city of brotherly love. As William Penn&apos;s Surveyor General, he didn&apos;t just draw lines on parchment;
                 he mapped a future. His plan allocated public squares, organized neighborhoods, and ensured that the
                 city would grow with intentionality.
               </p>
               <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
-                Three hundred and forty-two years later, Philadelphia's grid still exists - but stretching across it
+                Three hundred and forty-two years later, Philadelphia&apos;s grid still exists - but stretching across it
                 are over 21,000 vacant properties, 4,000+ L&I violations, and thousands of eviction filings. The
                 city Thomas Holme imagined is in crisis.
               </p>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
-                The Holmes Project carries his name as both tribute and mission. Just as Holme mapped Philadelphia's
+                The Holmes Project carries his name as both tribute and mission. Just as Holme mapped Philadelphia&apos;s
                 future in 1683, we map the city&apos;s modern stress signals so Philadelphia can plan its next chapter.
                 Every vacant building, every blight score, every connectivity gap, and every intervention log becomes
                 a clue in a new survey of the city we inherited.
@@ -271,7 +271,7 @@ export default function AboutPage() {
             transition={{ delay: 0.55 }}
           >
             <p className="text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'Playfair Display', fontStyle: 'italic' }}>
-              "He mapped our beginning. We map our present."
+              &quot;He mapped our beginning. We map our present.&quot;
             </p>
             <p className="text-[10px] mt-2 tracking-widest uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
               The Holmes Project · 2026

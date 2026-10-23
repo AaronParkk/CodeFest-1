@@ -572,7 +572,7 @@ export default function LandingPage() {
             The Survey · Live Numbers
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: 'Syne', color: 'white' }}>
-            Philadelphia's housing crisis, quantified
+            Philadelphia&apos;s housing crisis, quantified
           </h2>
           <p className="text-sm max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
             Real addresses. Real violations. Pulled from six OpenDataPhilly sources and scored by machine intelligence - updated automatically.
@@ -597,7 +597,7 @@ export default function LandingPage() {
             What is a Blight Score?
           </h2>
           <p className="text-sm max-w-xl mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
-            Every parcel in Philadelphia gets a machine-calculated risk index from 0-100. Here's how we build it.
+            Every parcel in Philadelphia gets a machine-calculated risk index from 0-100. Here&apos;s how we build it.
           </p>
         </motion.div>
 
@@ -718,7 +718,7 @@ export default function LandingPage() {
           <motion.blockquote className="mt-8 pt-6 border-t" style={{ borderColor: 'rgba(255,204,0,0.18)' }}
             initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.4 }}>
             <p className="text-base md:text-xl" style={{ fontFamily: 'Playfair Display', color: '#FFCC00', fontStyle: 'italic' }}>
-              "Building AI for Philly's Future"
+              &quot;Building AI for Philly&apos;s Future&quot;
             </p>
             <p className="text-[10px] mt-2 tracking-[0.2em] uppercase" style={{ color: 'var(--text-muted)', fontFamily: 'JetBrains Mono' }}>
               Philly Codefest 2026 · Submission theme

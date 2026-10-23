@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -55,7 +55,17 @@ function CompassLogo() {
 export default function Navbar({ lastIngestion }: NavbarProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const isDataFresh = lastIngestion && (Date.now() - new Date(lastIngestion).getTime()) < 24 * 60 * 60 * 1000;
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const updateClock = () => setNow(Date.now());
+    const initial = setTimeout(updateClock, 0);
+    const interval = setInterval(updateClock, 60_000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
+  }, []);
+  const isDataFresh = lastIngestion && now !== null && (now - new Date(lastIngestion).getTime()) < 24 * 60 * 60 * 1000;
 
   return (
     <>
