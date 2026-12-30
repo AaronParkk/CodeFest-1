@@ -249,7 +249,7 @@ export default function Sidebar({
               Map Dots
             </p>
             {[
-              { color: '#8B2EFF', label: 'Vacant parcel', note: 'shown when risk coloring is off' },
+              { color: '#8B2EFF', label: 'Flagged property', note: 'shown when risk coloring is off' },
               { color: '#D48BFF', label: 'Code violation', note: 'L&I case, last 2 years' },
               { color: '#5A1AB8', label: 'Neighborhood', note: 'click an outline for its summary', square: true },
             ].map(item => (

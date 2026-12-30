@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Zap, FileText, Copy, ChevronDown, ExternalLink, TrendingDown, Users, DollarSign, Flame } from 'lucide-react';
+import { Zap, FileText, Copy, ChevronDown, ExternalLink, AlertTriangle, ClipboardList, MapPin, Flame } from 'lucide-react';
 import PageNav from '@/components/PageNav';
 
 const NEIGHBORHOODS = [
@@ -15,21 +15,18 @@ const COMPARABLES = [
   {
     city: 'Detroit',
     program: 'Detroit Land Bank Authority',
-    stat: '40,000+ properties cleared',
     approach: 'Systematic demolition + strategic rehab with community input',
     color: '#FF6B35',
   },
   {
     city: 'Baltimore',
     program: 'Vacants to Value',
-    stat: '$130M invested',
     approach: 'Developer incentives + proactive code enforcement',
     color: '#B13BFF',
   },
   {
     city: 'Cleveland',
     program: 'Land Reutilization Program',
-    stat: '20,000+ parcels managed',
     approach: 'County-wide land bank + community development focus',
     color: '#00BFFF',
   },
@@ -77,6 +74,19 @@ export default function PolicyPage() {
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [stats, setStats] = useState<Record<string, string | null> | null>(null);
+
+  // Every stat card is a live database figure; flagged properties are counted once per address
+  useEffect(() => {
+    fetch('/api/stats').then(r => r.json()).then(setStats).catch(() => {});
+  }, []);
+  const count = (...keys: string[]) =>
+    stats ? keys.reduce((sum, k) => sum + (parseInt(stats[k] || '0') || 0), 0).toLocaleString() : '-';
+  const day = (d?: string | null) =>
+    d ? new Date(d).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }) : '';
+  const violationWindow = stats?.first_violation && stats?.last_violation
+    ? `${day(stats.first_violation)} - ${day(stats.last_violation)}`
+    : 'a recent sample';
 
   const generate = async () => {
     setLoading(true);
@@ -158,10 +168,10 @@ export default function PolicyPage() {
             {/* Stat cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-px" style={{ background: 'rgba(177,59,255,0.08)' }}>
               {[
-                { Icon: Flame,        value: '6,600+', label: 'Vacant & blighted properties tracked across Philadelphia', color: '#FF2D55' },
-                { Icon: TrendingDown, value: '$8,000',  label: 'Average annual property value loss per blighted neighbor', color: '#FF6B35' },
-                { Icon: DollarSign,   value: '$4B+',    label: 'Estimated economic drag on Philadelphia from blight annually', color: '#FFCC00' },
-                { Icon: Users,        value: '1 in 8',  label: 'Philadelphia children living in blighted neighborhoods', color: '#B13BFF' },
+                { Icon: Flame,         value: count('vacant_buildings'),        label: 'Flagged properties in the Holmes database (one per address)', color: '#FF2D55' },
+                { Icon: AlertTriangle, value: count('tier_high', 'tier_critical'), label: 'Flagged properties scoring High risk or above (60+)', color: '#FF6B35' },
+                { Icon: ClipboardList, value: count('violations'),              label: `L&I violations loaded for ${violationWindow}`, color: '#FFCC00' },
+                { Icon: MapPin,        value: count('neighborhoods'),           label: 'Neighborhoods mapped with blight scores', color: '#B13BFF' },
               ].map(({ Icon, value, label, color }) => (
                 <div key={label} className="p-5" style={{ background: 'rgba(9,0,48,0.7)' }}>
                   <div className="flex items-center gap-2 mb-3">
@@ -184,7 +194,7 @@ export default function PolicyPage() {
                 },
                 {
                   heading: 'Public safety follows property health',
-                  body: 'Vacant buildings are the leading site for arson, drug activity, and violent crime in Philadelphia. The Philadelphia Fire Department responds to hundreds of vacant-structure fires every year. L&I violations left unaddressed become structural collapses. This is a life-safety issue as much as a housing one.',
+                  body: 'The Philadelphia Fire Department responds to hundreds of vacant-structure fires every year. L&I violations left unaddressed become structural collapses. This is a life-safety issue as much as a housing one.',
                 },
                 {
                   heading: 'The city loses revenue it cannot afford to lose',
@@ -206,7 +216,7 @@ export default function PolicyPage() {
             <div className="mx-6 mb-6 px-5 py-4 rounded-xl" style={{ background: 'rgba(177,59,255,0.07)', border: '1px solid rgba(177,59,255,0.2)', borderLeft: '3px solid var(--electric)' }}>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.78 }}>
                 <span className="font-semibold" style={{ color: 'white' }}>The Holmes Project exists because the data already exists - it just wasn&apos;t connected.</span>{' '}
-                OpenDataPhilly publishes vacancy records, L&I violations, eviction filings, and property assessments. We pulled them together, scored every parcel with a machine learning blight index, and made the whole picture visible and queryable in real time. The policy brief generator below turns that data into actionable recommendations - for community organizers, city planners, and anyone who needs to make the case for intervention.
+                OpenDataPhilly publishes property assessments and L&I violations. We pulled them together, gave every flagged parcel a rule-based screening score (driven mostly by assessed value, so not proof of blight), and made the whole picture visible and queryable. The policy brief generator below turns that data into actionable recommendations - for community organizers, city planners, and anyone who needs to make the case for intervention.
               </p>
             </div>
           </motion.div>
@@ -318,9 +328,6 @@ export default function PolicyPage() {
                     </h4>
                     <p className="text-xs mb-2" style={{ color: ex.color, fontFamily: 'DM Sans' }}>
                       {ex.program}
-                    </p>
-                    <p className="text-xs font-semibold mb-1" style={{ color: 'var(--gold)', fontFamily: 'JetBrains Mono' }}>
-                      {ex.stat}
                     </p>
                     <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
                       {ex.approach}

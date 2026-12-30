@@ -4,15 +4,13 @@ import { motion } from 'framer-motion';
 import PageNav from '@/components/PageNav';
 
 const DATA_SOURCES = [
-  { name: 'Vacant Buildings', source: 'OpenDataPhilly', type: 'GeoJSON', update: 'Weekly' },
-  { name: 'Vacant Land', source: 'OpenDataPhilly', type: 'GeoJSON', update: 'Weekly' },
-  { name: 'Property Assessments', source: 'OPA Philadelphia', type: 'SQL API', update: 'Monthly' },
-  { name: 'L&I Code Violations', source: 'OpenDataPhilly', type: 'GeoJSON', update: 'Daily' },
-  { name: 'Eviction Filings', source: 'Philadelphia Courts', type: 'GeoJSON', update: 'Monthly' },
-  { name: 'Neighborhood Boundaries', source: 'Azavea / PASDA', type: 'GeoJSON', update: 'Annual' },
-  { name: 'Philadelphia Connectivity Tracts', source: 'Philadelphia ArcGIS', type: 'GeoJSON', update: 'Live ingest' },
-  { name: 'Public Wi-Fi Locations', source: 'Philadelphia ArcGIS', type: 'GeoJSON', update: 'Live ingest' },
-  { name: 'Inhibitor Audit Logs', source: 'Challenge sample logs', type: 'CSV / JSONL', update: 'Live ingest' },
+  // "update" describes how Holmes refreshes each source: every ingest is triggered manually.
+  { name: 'Flagged Properties', source: 'OPA property assessments (poor exterior condition or very low value)', type: 'Carto SQL API', update: 'Manual refresh' },
+  { name: 'L&I Code Violations', source: 'OpenDataPhilly (newest 5,000 records per refresh)', type: 'Carto SQL API', update: 'Manual refresh' },
+  { name: 'Neighborhood Boundaries', source: 'Azavea via OpenDataPhilly', type: 'GeoJSON', update: 'Static' },
+  { name: 'Philadelphia Connectivity Tracts', source: 'Philadelphia ArcGIS', type: 'GeoJSON', update: 'Manual refresh' },
+  { name: 'Public Wi-Fi Locations', source: 'Philadelphia ArcGIS', type: 'GeoJSON', update: 'Manual refresh' },
+  { name: 'Inhibitor Audit Logs', source: 'Challenge sample logs', type: 'CSV / JSONL', update: 'Manual refresh' },
 ];
 
 const TECH_STACK = [
@@ -20,7 +18,7 @@ const TECH_STACK = [
   { name: 'OpenNext + Cloudflare', role: 'Edge deployment and runtime' },
   { name: 'Neon PostgreSQL', role: 'Always-on database' },
   { name: 'Pinecone', role: 'Vector retrieval with cosine similarity' },
-  { name: 'Cloudflare Workers AI', role: 'Streaming AI response layer' },
+  { name: 'Cloudflare Workers AI / Groq', role: 'AI response layer' },
   { name: 'Leaflet', role: 'Interactive geospatial layer' },
   { name: 'Framer Motion', role: 'Animation system' },
   { name: 'Recharts', role: 'Data visualization' },
@@ -131,13 +129,13 @@ export default function AboutPage() {
               </p>
               <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
                 Three hundred and forty-two years later, Philadelphia&apos;s grid still exists - but stretching across it
-                are over 21,000 vacant properties, 4,000+ L&I violations, and thousands of eviction filings. The
-                city Thomas Holme imagined is in crisis.
+                are vacant lots, deteriorating buildings, and a steady stream of L&I violations. The city Thomas
+                Holme imagined is under strain.
               </p>
               <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
                 The Holmes Project carries his name as both tribute and mission. Just as Holme mapped Philadelphia&apos;s
                 future in 1683, we map the city&apos;s modern stress signals so Philadelphia can plan its next chapter.
-                Every vacant building, every blight score, every connectivity gap, and every intervention log becomes
+                Every flagged parcel, every blight score, every connectivity gap, and every intervention log becomes
                 a clue in a new survey of the city we inherited.
               </p>
             </div>

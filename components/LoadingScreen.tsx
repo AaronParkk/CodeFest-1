@@ -7,14 +7,6 @@ interface LoadingScreenProps {
   onComplete: () => void;
 }
 
-const SOURCES = [
-  { name: 'Vacant Buildings', key: 'vacant_buildings' },
-  { name: 'Vacant Land', key: 'vacant_land' },
-  { name: 'Property Assessments', key: 'property_assessments' },
-  { name: 'L&I Violations', key: 'violations' },
-  { name: 'Neighborhood Boundaries', key: 'neighborhoods' },
-];
-
 // Philadelphia skyline SVG silhouette
 function PhillySkyline() {
   return (
@@ -97,64 +89,33 @@ function CompassRose({ size = 80, className = '' }: { size?: number; className?:
 }
 
 export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
-  const [progress, setProgress] = useState(0);
-  const [currentSource, setCurrentSource] = useState(0);
-  const [sourceStatus, setSourceStatus] = useState<Record<string, 'pending' | 'loading' | 'done' | 'error'>>({});
-  const [message, setMessage] = useState('Initializing...');
+  const [message, setMessage] = useState('Loading survey data...');
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    async function runIngestion() {
-      try {
-        // First check stats
-        setMessage('Checking database...');
-        const statsRes = await fetch('/api/stats');
-        const stats = await statsRes.json();
+    const finish = (delay: number) => {
+      setTimeout(() => setDone(true), delay);
+      setTimeout(() => onComplete(), delay + 600);
+    };
 
+    async function load() {
+      try {
+        const stats = await fetch('/api/stats').then(r => r.json());
         if (parseInt(stats.vacant_buildings || '0') > 0) {
-          // Already has data, skip ingestion
-          setMessage('Survey data loaded from cache');
-          setProgress(100);
-          SOURCES.forEach(s => setSourceStatus(prev => ({ ...prev, [s.key]: 'done' })));
-          setTimeout(() => setDone(true), 800);
-          setTimeout(() => onComplete(), 1400);
+          finish(800);
           return;
         }
-
-        // Need to ingest
-        setMessage('Commencing Philadelphia survey...');
-
-        // Simulate per-source progress while actual ingestion runs
-        const ingestPromise = fetch('/api/ingest');
-
-        for (let i = 0; i < SOURCES.length; i++) {
-          const source = SOURCES[i];
-          setCurrentSource(i);
-          setSourceStatus(prev => ({ ...prev, [source.key]: 'loading' }));
-          setMessage(`Ingesting ${source.name}... (${i + 1}/${SOURCES.length})`);
-          setProgress(Math.round((i / SOURCES.length) * 85));
-          await new Promise(r => setTimeout(r, 800 + Math.random() * 600));
-          setSourceStatus(prev => ({ ...prev, [source.key]: 'done' }));
-        }
-
-        setMessage('Computing blight scores...');
-        setProgress(90);
-
-        await ingestPromise;
-
-        setMessage('Survey complete. Rendering map...');
-        setProgress(100);
-        setTimeout(() => setDone(true), 600);
-        setTimeout(() => onComplete(), 1200);
-      } catch (err) {
-        setMessage('Survey error - loading cached data...');
-        setProgress(100);
-        setTimeout(() => setDone(true), 800);
-        setTimeout(() => onComplete(), 1400);
+        // Empty database: run the first ingest. There is no per-source progress to report.
+        setMessage('Loading Philadelphia data for the first time - this can take a minute...');
+        await fetch('/api/ingest');
+        finish(300);
+      } catch {
+        setMessage('Could not reach the database - opening the map anyway...');
+        finish(800);
       }
     }
 
-    runIngestion();
+    load();
   }, [onComplete]);
 
   return (
@@ -215,14 +176,13 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
               </p>
             </motion.div>
 
-            {/* Progress Section */}
+            {/* Loading message */}
             <motion.div
-              className="w-full flex flex-col gap-3"
+              className="w-full flex flex-col items-center gap-3"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1, duration: 0.5 }}
             >
-              {/* Status message */}
               <p
                 className="text-center text-sm"
                 style={{ fontFamily: 'JetBrains Mono, monospace', color: 'var(--electric)' }}
@@ -230,59 +190,20 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
                 {message}
               </p>
 
-              {/* Progress bar */}
+              {/* Indeterminate bar: shows activity without implying measured progress */}
               <div
                 className="w-full h-1 rounded-full overflow-hidden"
                 style={{ background: 'rgba(177,59,255,0.15)' }}
               >
                 <motion.div
-                  className="h-full rounded-full"
+                  className="h-full w-1/3 rounded-full"
                   style={{
                     background: 'linear-gradient(90deg, var(--electric) 0%, var(--gold) 100%)',
                     boxShadow: '0 0 12px rgba(177,59,255,0.6)',
                   }}
-                  animate={{ width: `${progress}%` }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                  animate={{ x: ['-100%', '300%'] }}
+                  transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
                 />
-              </div>
-
-              {/* Source dots */}
-              <div className="flex justify-center gap-2 flex-wrap">
-                {SOURCES.map((source, i) => {
-                  const status = sourceStatus[source.key] || 'pending';
-                  return (
-                    <motion.div
-                      key={source.key}
-                      className="flex items-center gap-1.5"
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 1.2 + i * 0.1 }}
-                    >
-                      <div
-                        className="w-2 h-2 rounded-full"
-                        style={{
-                          background: status === 'done' ? 'var(--gold)' :
-                                     status === 'loading' ? 'var(--electric)' :
-                                     status === 'error' ? 'var(--risk-critical)' :
-                                     'rgba(177,59,255,0.2)',
-                          boxShadow: status === 'loading' ? '0 0 8px var(--electric)' :
-                                     status === 'done' ? '0 0 6px var(--gold-glow)' : 'none',
-                        }}
-                      />
-                      <span
-                        className="text-xs"
-                        style={{
-                          fontFamily: 'DM Sans, sans-serif',
-                          color: status === 'done' ? 'var(--gold)' :
-                                 status === 'loading' ? 'var(--electric)' :
-                                 'var(--text-muted)',
-                        }}
-                      >
-                        {source.name}
-                      </span>
-                    </motion.div>
-                  );
-                })}
               </div>
             </motion.div>
           </div>

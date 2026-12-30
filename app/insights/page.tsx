@@ -3,49 +3,20 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
-  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  BarChart, Bar, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
-import { TrendingUp, BarChart2, PieChart as PieIcon, Zap, Send } from 'lucide-react';
+import { BarChart2, Zap, Send } from 'lucide-react';
 import Markdown from '@/components/Markdown';
 import PageNav from '@/components/PageNav';
 
-const BLIGHT_BY_ZIP = [
-  { zip: '19140', score: 87, count: 312 },
-  { zip: '19132', score: 82, count: 289 },
-  { zip: '19121', score: 78, count: 241 },
-  { zip: '19134', score: 75, count: 198 },
-  { zip: '19143', score: 71, count: 187 },
-  { zip: '19104', score: 65, count: 162 },
-  { zip: '19146', score: 61, count: 143 },
-  { zip: '19103', score: 42, count: 89 },
-  { zip: '19102', score: 38, count: 67 },
-  { zip: '19107', score: 31, count: 45 },
-];
-
-const VIOLATION_TYPES = [
-  { name: 'Structural', value: 38, color: '#FF2D55' },
-  { name: 'Sanitation', value: 27, color: '#00BFFF' },
-  { name: 'Electrical', value: 19, color: '#FFCC00' },
-  { name: 'Other', value: 16, color: '#B13BFF' },
-];
-
-const MONTHLY_TREND = [
-  { month: "Apr '24", vacant: 18200, violations: 3100, evictions: 280 },
-  { month: "Jun '24", vacant: 18800, violations: 3400, evictions: 310 },
-  { month: "Aug '24", vacant: 19200, violations: 3650, evictions: 295 },
-  { month: "Oct '24", vacant: 19700, violations: 3820, evictions: 320 },
-  { month: "Dec '24", vacant: 20100, violations: 3940, evictions: 340 },
-  { month: "Feb '25", vacant: 20800, violations: 4100, evictions: 355 },
-  { month: "Apr '25", vacant: 21400, violations: 4250, evictions: 375 },
-];
-
-const RISK_DISTRIBUTION = [
-  { tier: 'Critical', count: 1840, color: '#FF2D55' },
-  { tier: 'High', count: 4320, color: '#FF6B35' },
-  { tier: 'Medium', count: 7890, color: '#FFCC00' },
-  { tier: 'Low', count: 7200, color: '#00E5A0' },
-];
+// Flagged properties per risk tier, one per address - from /api/stats (same rule as the map and AI)
+const TIERS = [
+  { tier: 'Critical (80+)', key: 'tier_critical', color: '#FF2D55' },
+  { tier: 'High (60-79)', key: 'tier_high', color: '#FF6B35' },
+  { tier: 'Medium (40-59)', key: 'tier_medium', color: '#FFCC00' },
+  { tier: 'Low (0-39)', key: 'tier_low', color: '#00E5A0' },
+] as const;
 
 const TOOLTIP_STYLE = {
   background: 'rgba(9,0,64,0.97)',
@@ -87,6 +58,7 @@ export default function InsightsPage() {
   const [aiInsight, setAiInsight] = useState('');
   const [loadingInsight, setLoadingInsight] = useState(false);
   const [question, setQuestion] = useState('');
+  const [tierCounts, setTierCounts] = useState<{ tier: string; count: number; color: string }[] | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchInsight = async (q?: string) => {
@@ -101,7 +73,8 @@ export default function InsightsPage() {
       const res = await fetch('/api/ai/trends', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q || 'Analyze current trends in Philadelphia housing crisis data and provide 3 key insights with specific policy recommendations.' }),
+        // No question → the route's default snapshot prompt (the data has no history to show trends)
+        body: JSON.stringify({ question: q || undefined }),
         signal: controller.signal,
       });
       if (!res.ok) {
@@ -123,6 +96,13 @@ export default function InsightsPage() {
       if (abortRef.current === controller) setLoadingInsight(false);
     }
   };
+
+  useEffect(() => {
+    fetch('/api/stats')
+      .then(r => r.json())
+      .then(stats => setTierCounts(TIERS.map(t => ({ tier: t.tier, count: parseInt(stats[t.key] || '0') || 0, color: t.color }))))
+      .catch(() => setTierCounts([]));
+  }, []);
 
   useEffect(() => {
     fetchInsight();
@@ -157,7 +137,7 @@ export default function InsightsPage() {
               Trend Intelligence
             </h1>
             <p className="text-sm mt-1" style={{ fontFamily: 'Playfair Display, serif', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-              Philadelphia Housing Crisis - Real-time Data Analysis
+              Philadelphia Housing Crisis - Data Analysis
             </p>
           </motion.div>
 
@@ -231,75 +211,35 @@ export default function InsightsPage() {
             </div>
           </motion.div>
 
-          {/* Charts grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
-            <ChartCard title="Crisis Trajectory (12 Months)" icon={<TrendingUp size={14} />}>
-              <ResponsiveContainer width="100%" height={220}>
-                <AreaChart data={MONTHLY_TREND}>
-                  <defs>
-                    <linearGradient id="vacantGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#B13BFF" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#B13BFF" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="violGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#FF6B35" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#FF6B35" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(177,59,255,0.07)" />
-                  <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10, fontFamily: 'DM Sans' }} />
-                  <YAxis tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} itemStyle={TOOLTIP_ITEM_STYLE} />
-                  <Area type="monotone" dataKey="vacant" stroke="#B13BFF" fill="url(#vacantGrad)" name="Vacant" strokeWidth={2} dot={false} />
-                  <Area type="monotone" dataKey="violations" stroke="#FF6B35" fill="url(#violGrad)" name="Violations" strokeWidth={2} dot={false} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </ChartCard>
-
-            <ChartCard title="Avg Blight Score by ZIP Code" icon={<BarChart2 size={14} />}>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={BLIGHT_BY_ZIP} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(177,59,255,0.07)" horizontal={false} />
-                  <XAxis type="number" tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 9, fontFamily: 'JetBrains Mono' }} domain={[0, 100]} />
-                  <YAxis dataKey="zip" type="category" tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 9, fontFamily: 'JetBrains Mono' }} width={44} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} itemStyle={TOOLTIP_ITEM_STYLE} />
-                  <Bar dataKey="score" name="Blight Score" radius={[0, 3, 3, 0]}>
-                    {BLIGHT_BY_ZIP.map(entry => (
-                      <Cell key={entry.zip} fill={entry.score >= 80 ? '#FF2D55' : entry.score >= 60 ? '#FF6B35' : entry.score >= 40 ? '#FFCC00' : '#00E5A0'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartCard>
-
-            <ChartCard title="Violation Type Distribution" icon={<PieIcon size={14} />}>
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie data={VIOLATION_TYPES} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3} dataKey="value"
-                    label={({ name, value }) => `${name} ${value}%`} labelLine={{ stroke: 'rgba(255,255,255,0.15)' }}>
-                    {VIOLATION_TYPES.map(entry => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} itemStyle={TOOLTIP_ITEM_STYLE} />
-                </PieChart>
-              </ResponsiveContainer>
-            </ChartCard>
-
-            <ChartCard title="Risk Tier Distribution" icon={<BarChart2 size={14} />}>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={RISK_DISTRIBUTION}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(177,59,255,0.07)" />
-                  <XAxis dataKey="tier" tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10, fontFamily: 'DM Sans' }} />
-                  <YAxis tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
-                  <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} itemStyle={TOOLTIP_ITEM_STYLE} />
-                  <Bar dataKey="count" name="Properties" radius={[4, 4, 0, 0]}>
-                    {RISK_DISTRIBUTION.map(entry => (
-                      <Cell key={entry.tier} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+          {/* Risk tier chart */}
+          <div className="mb-8">
+            <ChartCard title="Flagged Properties by Risk Tier" icon={<BarChart2 size={14} />}>
+              <p className="-mt-2 mb-3 text-[11px]" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
+                Counted once per address. The blight score relies heavily on assessed value, so tiers are a screening estimate, not proof of blight.
+              </p>
+              {tierCounts === null ? (
+                <p className="h-[240px] flex items-center justify-center text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
+                  Loading from the database...
+                </p>
+              ) : tierCounts.length === 0 ? (
+                <p className="h-[240px] flex items-center justify-center text-xs" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
+                  Tier counts are unavailable right now.
+                </p>
+              ) : (
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={tierCounts}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(177,59,255,0.07)" />
+                    <XAxis dataKey="tier" tick={{ fill: 'rgba(255,255,255,0.45)', fontSize: 10, fontFamily: 'DM Sans' }} />
+                    <YAxis allowDecimals={false} tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 10, fontFamily: 'JetBrains Mono' }} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} itemStyle={TOOLTIP_ITEM_STYLE} />
+                    <Bar dataKey="count" name="Flagged properties" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                      {tierCounts.map(entry => (
+                        <Cell key={entry.tier} fill={entry.color} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
             </ChartCard>
           </div>
 

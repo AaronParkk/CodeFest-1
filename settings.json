@@ -1,0 +1,16 @@
+{
+  "files.exclude": {
+    "**/.env*": true,
+    "**/.open-next": true,
+    "**/.next": true,
+    "**/node_modules": true,
+    "**/tsconfig.tsbuildinfo": true,
+    "app/api/debug": true
+  },
+  "editor.fontSize": 18,
+  "terminal.integrated.fontSize": 16,
+  "editor.minimap.enabled": false,
+  "breadcrumbs.enabled": false,
+  "editor.inlineSuggest.enabled": false,
+  "workbench.startupEditor": "none"
+}

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { formatAiError, HOLMES_GROUNDING_PROMPT, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
-import { blightTier, RISK_SCALE_NOTE } from '@/lib/housing-stats';
+import { blightTier, FLAGGED_DEFINITION, RISK_SCALE_NOTE } from '@/lib/housing-stats';
 import { retrieveContext, formatRagContext } from '@/lib/rag';
 
 export async function POST(req: NextRequest) {
@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
     const riskTier = blightTier(blightScore);
 
     // Retrieve similar properties and neighborhood context from RAG
-    const ragQuery = `vacant property ${property.address} blight score ${blightScore} ${riskTier} risk ${property.zip_code || ''} violations`;
+    const ragQuery = `flagged property ${property.address} blight score ${blightScore} ${riskTier} risk ${property.zip_code || ''} violations`;
     const ragChunks = await retrieveContext(ragQuery, 5);
     const ragContext = formatRagContext(ragChunks);
 
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
 
 --- Database facts (authoritative) ---
 ${RISK_SCALE_NOTE}
+${FLAGGED_DEFINITION}
 - Address: ${property.address}
 - Owner category: ${property.owner_type || 'Unknown'}
 - Market Value: ${property.market_value ? `$${parseInt(property.market_value).toLocaleString()}` : 'Unknown'}

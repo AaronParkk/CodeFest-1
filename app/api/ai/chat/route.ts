@@ -5,6 +5,7 @@ import {
   blightTier,
   cityFacts,
   describeNeighborhood,
+  FLAGGED_DEFINITION,
   getNeighborhoodRanking,
   getNeighborhoodStats,
   ownerType,
@@ -51,11 +52,11 @@ async function propertyFacts(parcelId: string): Promise<string> {
   if (!p) return '';
   const score = Number(p.blight_score) || 0;
   const value = p.market_value ? `$${Math.round(Number(p.market_value)).toLocaleString()}` : 'unknown';
-  return `Selected property ${p.address}${p.zip_code ? ` (ZIP ${p.zip_code})` : ''}: blight score ${score}/100 (${blightTier(score)} risk), owner category ${ownerType(p.owner)}, assessed market value ${value}, category ${p.category || 'unknown'}, ${p.violation_count} recorded L&I violations.`;
+  return `Selected flagged property ${p.address}${p.zip_code ? ` (ZIP ${p.zip_code})` : ''}: blight score ${score}/100 (${blightTier(score)} risk), owner category ${ownerType(p.owner)}, assessed market value ${value}, category ${p.category || 'unknown'}, ${p.violation_count} recorded L&I violations.`;
 }
 
 async function buildDatabaseFacts(context: Record<string, unknown> | undefined): Promise<string> {
-  const lines: string[] = [RISK_SCALE_NOTE];
+  const lines: string[] = [RISK_SCALE_NOTE, FLAGGED_DEFINITION];
 
   const [city, ranking] = await Promise.all([
     cityFacts().catch(() => ''),
@@ -66,7 +67,7 @@ async function buildDatabaseFacts(context: Record<string, unknown> | undefined):
   if (ranking && ranking.ranked.length) {
     const total = ranking.ranked.length;
     lines.push(
-      `Neighborhood ranking by average blight score (${total} neighborhoods with at least ${ranking.minPropertiesToRank} tracked properties; #1 = highest/worst):`,
+      `Neighborhood ranking by average blight score (${total} neighborhoods with at least ${ranking.minPropertiesToRank} flagged properties; #1 = highest/worst):`,
       'Highest:',
       ...ranking.ranked.slice(0, 10).map(n => `  #${n.rank} ${describeNeighborhood(n, total)}`),
       'Lowest:',

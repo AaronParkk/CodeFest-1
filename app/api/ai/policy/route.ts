@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server';
 import { formatAiError, HOLMES_GROUNDING_PROMPT, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
-import { cityFacts, describeNeighborhood, getNeighborhoodRanking, getNeighborhoodStats, RISK_SCALE_NOTE } from '@/lib/housing-stats';
+import { cityFacts, describeNeighborhood, FLAGGED_DEFINITION, getNeighborhoodRanking, getNeighborhoodStats, RISK_SCALE_NOTE } from '@/lib/housing-stats';
 
 export async function POST(req: NextRequest) {
   try {
     const { neighborhood } = await req.json();
 
-    const facts: string[] = [RISK_SCALE_NOTE];
+    const facts: string[] = [RISK_SCALE_NOTE, FLAGGED_DEFINITION];
     const city = await cityFacts().catch(() => '');
     if (city) facts.push(city);
     if (neighborhood) {

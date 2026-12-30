@@ -13,7 +13,7 @@ const PhillyMap = dynamic(() => import('@/components/PhillyMap'), { ssr: false }
 const LoadingScreen = dynamic(() => import('@/components/LoadingScreen'), { ssr: false });
 
 const INITIAL_LAYERS: LayerConfig[] = [
-  { key: 'vacant_parcels', label: 'Vacant Parcels', icon: '🏚', color: '#8B2EFF', enabled: false, opacity: 1 },
+  { key: 'vacant_parcels', label: 'Flagged Properties', icon: '🏚', color: '#8B2EFF', enabled: false, opacity: 1 },
   { key: 'blight_scores', label: 'Blight Risk Scores', icon: '⚠️', color: '#FF6B35', enabled: true, opacity: 0.9 },
   { key: 'neighborhoods', label: 'Neighborhoods', icon: '🗺', color: '#471396', enabled: true, opacity: 0.6 },
   { key: 'violations', label: 'Code Violations', icon: '🔴', color: '#D48BFF', enabled: false, opacity: 0.8 },

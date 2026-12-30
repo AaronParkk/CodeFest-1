@@ -1,22 +1,31 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import PageNav from '@/components/PageNav';
 import { Heart, Users, Home as HomeIcon, Wifi, Shield, MessageCircle } from 'lucide-react';
 
+interface Stats {
+  vacant_buildings?: string; // flagged properties, one per address
+  tracts?: string;
+  tier_critical?: string;
+  tier_high?: string;
+}
+
+// Each card's figure is a live database count, filled in by statKey once /api/stats loads.
 const COMMUNITY_IMPACTS = [
   {
     icon: HomeIcon,
     title: 'Housing Stability',
-    stat: '1 in 8',
-    detail: 'Philadelphia children living in blighted neighborhoods',
+    statKey: 'high_risk',
+    detail: 'Flagged properties scoring High risk or above (60+)',
     description: 'Blight and displacement go hand in hand. As neighborhoods deteriorate, long-term residents are pushed out by deteriorating conditions - then priced out when speculative investment eventually arrives.',
     color: '#FF6B35',
   },
   {
     icon: Wifi,
     title: 'Digital Equity',
-    stat: '160+',
+    statKey: 'tracts',
     detail: 'Census tracts tracked for connectivity risk',
     description: 'The neighborhoods hit hardest by vacant properties and housing blight are the same ones losing the connectivity battle. It is not a coincidence - it is the same disinvestment showing up in two different datasets.',
     color: '#7CD9FF',
@@ -24,8 +33,8 @@ const COMMUNITY_IMPACTS = [
   {
     icon: Users,
     title: 'Community Empowerment',
-    stat: '21K+',
-    detail: 'Properties tracked and accessible to organizers',
+    statKey: 'flagged',
+    detail: 'Flagged properties tracked and accessible to organizers',
     description: 'Data-driven tools exist to open the window wider for community-centered intervention. The policy brief generator turns data into actionable recommendations for community organizers, city planners, and anyone who needs to make the case for intervention.',
     color: '#FFCC00',
   },
@@ -40,7 +49,22 @@ const STAKEHOLDERS = [
   { label: 'Policy Makers', desc: 'Decision-makers shaping interventions' },
 ];
 
+function statValue(stats: Stats | null, key: string): string {
+  if (!stats) return '-';
+  const n = (v?: string) => parseInt(v || '0') || 0;
+  const value =
+    key === 'high_risk' ? n(stats.tier_critical) + n(stats.tier_high)
+    : key === 'tracts' ? n(stats.tracts)
+    : n(stats.vacant_buildings);
+  return value.toLocaleString();
+}
+
 export default function CommunityPage() {
+  const [stats, setStats] = useState<Stats | null>(null);
+  useEffect(() => {
+    fetch('/api/stats').then(r => r.json()).then(setStats).catch(() => {});
+  }, []);
+
   return (
     <>
       <PageNav />
@@ -153,7 +177,7 @@ export default function CommunityPage() {
                     </div>
                     <div className="text-right">
                       <div className="text-2xl font-black" style={{ fontFamily: 'Syne, sans-serif', color: impact.color }}>
-                        {impact.stat}
+                        {statValue(stats, impact.statKey)}
                       </div>
                       <div className="text-[10px]" style={{ color: 'rgba(255,255,255,0.6)', fontFamily: 'JetBrains Mono, monospace' }}>
                         {impact.detail}

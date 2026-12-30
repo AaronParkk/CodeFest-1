@@ -21,7 +21,7 @@ async function buildChunks() {
              COALESCE(blight_score,0) as blight_score,
              COALESCE(market_value,0) as market_value,
              COALESCE(total_area,0) as total_area,
-             COALESCE(category,'Vacant') as category
+             COALESCE(category,'Unknown') as category
       FROM vacant_buildings
       ORDER BY blight_score DESC
       LIMIT 800
@@ -30,7 +30,7 @@ async function buildChunks() {
     for (const p of props) {
       const score = Number(p.blight_score) || 0;
       const text = [
-        `Vacant property at ${p.address}${p.zip_code ? ` (ZIP ${p.zip_code})` : ''}. Owner category: ${ownerType(p.owner)}.`,
+        `Flagged property at ${p.address}${p.zip_code ? ` (ZIP ${p.zip_code})` : ''}. Owner category: ${ownerType(p.owner)}.`,
         `Blight Score: ${score}/100 - ${blightTier(score)} risk.`,
         p.market_value ? `Assessed market value: $${Math.round(Number(p.market_value)).toLocaleString()}.` : '',
         p.total_area ? `Parcel area: ${Math.round(Number(p.total_area)).toLocaleString()} sq ft.` : '',
@@ -109,7 +109,7 @@ async function buildChunks() {
   try {
     const { all, ranked } = await getNeighborhoodRanking();
     for (const n of all) {
-      if (n.vacant === 0) continue;
+      if (n.flagged === 0) continue;
       const text = describeNeighborhood(n, ranked.length);
       chunks.push({
         id: `hood-${n.name.slice(0, 40)}`,
@@ -117,7 +117,7 @@ async function buildChunks() {
         metadata: {
           type: 'neighborhood',
           neighborhood: n.displayName,
-          prop_count: n.vacant,
+          prop_count: n.flagged,
           avg_blight: n.avgBlight,
           critical_count: n.critical,
           text,
@@ -153,10 +153,10 @@ async function buildChunks() {
     const ev = evRow[0] || {};
     const text = [
       `Philadelphia housing crisis city-wide summary as of ${new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}.`,
-      `Total vacant/blighted properties tracked: ${vb.total || 0}.`,
+      `Total flagged parcels tracked: ${vb.total || 0}.`,
       `Average blight score across all properties: ${Math.round(parseFloat(vb.avg_blight || '0'))}/100.`,
       `Critical-risk properties (score 80+): ${vb.critical || 0}. High-risk (60+): ${vb.high || 0}.`,
-      `Total L&I code violations: ${vi.total || 0} (structural: ${vi.structural || 0}, electrical: ${vi.electrical || 0}, sanitation: ${vi.sanitation || 0}).`,
+      `Total L&I code violations loaded: ${vi.total || 0} (a short recent sample, not a full history).`,
       Number(ev.total) > 0
         ? `Total eviction filings: ${ev.total}. Average judgment amount: $${Math.round(parseFloat(ev.avg_amount || '0')).toLocaleString()}.`
         : '',

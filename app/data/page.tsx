@@ -131,7 +131,7 @@ export default function DataPage() {
                 Property Database
               </h1>
               <p className="text-sm mt-1" style={{ fontFamily: 'Playfair Display, serif', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-                {total.toLocaleString()} vacant properties · OpenDataPhilly
+                {total.toLocaleString()} flagged parcels · OpenDataPhilly
               </p>
             </div>
             <button
@@ -171,7 +171,7 @@ export default function DataPage() {
                 Refresh the new Signal and Glass Box pipelines without leaving the product.
               </h2>
               <p className="text-sm mt-3 max-w-2xl leading-7" style={{ color: 'rgba(255,255,255,0.74)', fontFamily: 'DM Sans, sans-serif' }}>
-                Holmes now carries three parallel data stories: vacant property intelligence, Dead Zone Detective connectivity scoring, and Glass Box audit explainability. These controls refresh the challenge datasets directly into Neon.
+                Holmes now carries three parallel data stories: flagged property intelligence, Dead Zone Detective connectivity scoring, and Glass Box audit explainability. These controls refresh the challenge datasets directly into Neon.
               </p>
               <div className="flex flex-wrap gap-4 mt-5">
                 <DataIngestButton endpoint="/api/signal/ingest" label="Refresh signal data" />
@@ -194,7 +194,7 @@ export default function DataPage() {
                 </span>
               </div>
               <div className="space-y-3 text-sm" style={{ color: 'rgba(255,255,255,0.74)', fontFamily: 'DM Sans, sans-serif' }}>
-                <p>Philadelphia vacant properties from OpenDataPhilly</p>
+                <p>Philadelphia flagged properties from OpenDataPhilly assessment data</p>
                 <p>Philadelphia connectivity tracts and public Wi-Fi layers from ArcGIS</p>
                 <p>Applied AI Studio inhibitor sample logs for Glass Box</p>
               </div>
@@ -260,7 +260,7 @@ export default function DataPage() {
             transition={{ delay: 0.15 }}
           >
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px]" aria-label="Philadelphia vacant properties">
+              <table className="w-full min-w-[640px]" aria-label="Philadelphia flagged properties">
                 <thead>
                   <tr style={{ background: 'rgba(45,11,94,0.5)', borderBottom: '1px solid rgba(177,59,255,0.15)' }}>
                     {COLUMNS.map(col => {

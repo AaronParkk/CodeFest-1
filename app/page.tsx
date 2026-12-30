@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, useInView, AnimatePresence, type MotionValue } from 'framer-motion';
-import { ArrowRight, MapPin, Brain, Database, AlertTriangle, Home, TrendingUp, ChevronDown, ClipboardList, Building2, Banknote, Pin, LayoutGrid, Cpu } from 'lucide-react';
+import { ArrowRight, MapPin, Brain, Database, AlertTriangle, Home, TrendingUp, ChevronDown, ClipboardList, Banknote, Info } from 'lucide-react';
 
 /* ─────────────────────────────────────────────
    CANVAS: Star field + shooting stars
@@ -223,12 +223,40 @@ function Skyline({ y }: { y: MotionValue<number> }) {
 /* ─────────────────────────────────────────────
    METRIC CARD with orbiting light halo
 ───────────────────────────────────────────── */
-const METRICS = [
-  { icon: Home,          label: 'Vacant Properties',  raw: 3497,  display: '3,497',  color: '#FF2D55', desc: 'Blighted parcels tracked across all Philadelphia zip codes' },
-  { icon: AlertTriangle, label: 'Code Violations',    raw: 4954,  display: '4,954',  color: '#FF6B35', desc: 'Active L&I violations on record, updated daily' },
-  { icon: MapPin,        label: 'Neighborhoods',      raw: 159,   display: '159',    color: '#B13BFF', desc: 'All 159 mapped with real-time blight risk scores' },
-  { icon: TrendingUp,    label: 'AI Risk Score',      raw: 0,     display: '0-100',  color: '#FFCC00', desc: 'Machine learning blight index per property' },
-];
+interface Metric {
+  icon: typeof Home;
+  label: string;
+  raw: number;
+  display: string;
+  color: string;
+  desc: string;
+}
+
+interface Stats {
+  vacant_buildings?: string; // flagged properties, one per address
+  violations?: string;
+  neighborhoods?: string;
+  first_violation?: string | null;
+  last_violation?: string | null;
+  last_ingestion?: string | null;
+}
+
+const shortDate = (d?: string | null) =>
+  d ? new Date(d).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+// Counts come straight from /api/stats so the landing page always matches the database.
+function buildMetrics(stats: Stats | null): Metric[] {
+  const n = (v?: string) => parseInt(v || '0') || 0;
+  const window = stats?.first_violation && stats?.last_violation
+    ? `${shortDate(stats.first_violation)} - ${shortDate(stats.last_violation)}`
+    : 'the loaded sample';
+  return [
+    { icon: Home,          label: 'Flagged Properties', raw: n(stats?.vacant_buildings), display: '-', color: '#FF2D55', desc: 'Parcels in city assessment data with poor exterior condition or very low assessed value, counted once per address' },
+    { icon: AlertTriangle, label: 'Code Violations',    raw: n(stats?.violations),       display: '-', color: '#FF6B35', desc: `L&I violations loaded for ${window}, a recent sample rather than a full history` },
+    { icon: MapPin,        label: 'Neighborhoods',      raw: n(stats?.neighborhoods),    display: '-', color: '#B13BFF', desc: 'Neighborhood boundaries mapped; open one for the average blight score of its flagged properties' },
+    { icon: TrendingUp,    label: 'Blight Score',       raw: 0,                          display: '0-100', color: '#FFCC00', desc: 'Rule-based screening score per property, driven mostly by assessed value' },
+  ];
+}
 
 function useCountUp(target: number, active: boolean) {
   const [v, setV] = useState(0);
@@ -247,7 +275,7 @@ function useCountUp(target: number, active: boolean) {
   return v;
 }
 
-function MetricCard({ icon: Icon, label, raw, display, color, desc, i }: typeof METRICS[0] & { i: number }) {
+function MetricCard({ icon: Icon, label, raw, display, color, desc, i }: Metric & { i: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: '-60px' });
   const count = useCountUp(raw, inView);
@@ -408,6 +436,11 @@ export default function LandingPage() {
   const skylineY  = useTransform(scrollY, [0, 700], [0, 55]);
   const heroOpacity = useTransform(scrollY, [0, 450], [1, 0]);
   const heroScale   = useTransform(scrollY, [0, 450], [1, 0.97]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  useEffect(() => {
+    fetch('/api/stats').then(r => r.json()).then(setStats).catch(() => {});
+  }, []);
+  const metrics = buildMetrics(stats);
 
   return (
     <div className="min-h-screen" style={{ background: '#050015', overflowX: 'hidden' }}>
@@ -569,18 +602,18 @@ export default function LandingPage() {
         <motion.div className="text-center mb-14"
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
           <p className="text-[10px] tracking-[0.25em] uppercase mb-3" style={{ fontFamily: 'JetBrains Mono', color: 'var(--electric)' }}>
-            The Survey · Live Numbers
+            The Survey · From the Database
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold mb-4" style={{ fontFamily: 'Syne', color: 'white' }}>
             Philadelphia&apos;s housing crisis, quantified
           </h2>
           <p className="text-sm max-w-md mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
-            Real addresses. Real violations. Pulled from six OpenDataPhilly sources and scored by machine intelligence - updated automatically.
+            Real addresses from OpenDataPhilly property assessments and L&amp;I violations, scored with a simple published formula.{stats?.last_ingestion ? ` Data as of ${shortDate(stats.last_ingestion)}.` : ''}
           </p>
         </motion.div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {METRICS.map((m, i) => <MetricCard key={m.label} {...m} i={i} />)}
+          {metrics.map((m, i) => <MetricCard key={m.label} {...m} i={i} />)}
         </div>
       </section>
 
@@ -597,7 +630,7 @@ export default function LandingPage() {
             What is a Blight Score?
           </h2>
           <p className="text-sm max-w-xl mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.75 }}>
-            Every parcel in Philadelphia gets a machine-calculated risk index from 0-100. Here&apos;s how we build it.
+            Every flagged property gets a rule-based screening score from 0-100. This is the complete formula - nothing else goes into it.
           </p>
         </motion.div>
 
@@ -622,14 +655,12 @@ export default function LandingPage() {
         </motion.div>
 
         {/* Factor grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {([
-            { Icon: ClipboardList, weight: '30%', title: 'Code Violations', desc: 'Active L&I violations - structural, electrical, sanitation - weighted by severity and recency.', color: '#FF2D55' },
-            { Icon: Building2,     weight: '25%', title: 'Vacancy Status',  desc: 'Confirmed vacant parcels from the Philadelphia Vacant Property database and utility shutoffs.', color: '#FF6B35' },
-            { Icon: Banknote,      weight: '20%', title: 'Tax Delinquency', desc: 'Years of unpaid property taxes compound the risk score exponentially past year two.', color: '#FFCC00' },
-            { Icon: Pin,           weight: '15%', title: 'Eviction Filings', desc: 'Eviction activity signals instability. High eviction density lifts scores for the whole block.', color: '#B13BFF' },
-            { Icon: LayoutGrid,    weight: '10%', title: 'Neighborhood Context', desc: 'Surrounding parcel conditions and historical blight density factor in via spatial clustering.', color: '#00E5A0' },
-            { Icon: Cpu,           weight: 'AI',  title: 'ML Composite',   desc: 'All signals are passed through a gradient-boosted model trained on Philadelphia housing outcomes.', color: '#4A9EFF' },
+            { Icon: Home,  weight: '30 pts',  title: 'Starting Score', desc: 'Every flagged property starts at 30. It is on the list because city assessment data shows poor exterior condition or a very low assessed value.', color: '#00E5A0' },
+            { Icon: Banknote,      weight: '0-30 pts', title: 'Assessed Value', desc: 'Compared with all other flagged properties: bottom 10% by value +30, bottom 25% +20, bottom half +10. A missing value gets +15. This drives most of the variation today.', color: '#FFCC00' },
+            { Icon: ClipboardList, weight: '0-40 pts', title: 'L&I Violations', desc: 'Each L&I violation recorded at the same street address adds 10, up to 40. Only a short recent window of violations is currently loaded, so few properties get these points.', color: '#FF2D55' },
+            { Icon: Info,          weight: 'Limits',  title: 'What It Is Not', desc: 'There is no machine learning model, and tax delinquency, evictions, and vacancy records are not included. Treat the score as a screening estimate, not proof of blight.', color: '#4A9EFF' },
           ] as const).map((factor, i) => (
             <motion.div key={factor.title}
               className="relative rounded-2xl p-5 overflow-hidden"
@@ -655,10 +686,10 @@ export default function LandingPage() {
         <motion.div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3"
           initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 }}>
           {[
-            { range: '0-39', label: 'Low Risk', desc: 'Monitor quarterly', color: '#00E5A0', bg: 'rgba(0,229,160,0.07)' },
-            { range: '40-59', label: 'Medium Risk', desc: 'LandCare eligible', color: '#FFCC00', bg: 'rgba(255,204,0,0.07)' },
-            { range: '60-79', label: 'High Risk', desc: 'L&I escalation', color: '#FF6B35', bg: 'rgba(255,107,53,0.07)' },
-            { range: '80-100', label: 'Critical', desc: 'Conservatorship', color: '#FF2D55', bg: 'rgba(255,45,85,0.07)' },
+            { range: '0-39', label: 'Low Risk', desc: 'Starting score, little else', color: '#00E5A0', bg: 'rgba(0,229,160,0.07)' },
+            { range: '40-59', label: 'Medium Risk', desc: 'Low value or a violation', color: '#FFCC00', bg: 'rgba(255,204,0,0.07)' },
+            { range: '60-79', label: 'High Risk', desc: 'Very low value and/or violations', color: '#FF6B35', bg: 'rgba(255,107,53,0.07)' },
+            { range: '80-100', label: 'Critical', desc: 'Needs multiple violations', color: '#FF2D55', bg: 'rgba(255,45,85,0.07)' },
           ].map(tier => (
             <div key={tier.range} className="rounded-xl p-4 text-center" style={{ background: tier.bg, border: `1px solid ${tier.color}25` }}>
               <div className="text-xl font-black mb-1" style={{ fontFamily: 'JetBrains Mono', color: tier.color }}>{tier.range}</div>
@@ -703,8 +734,8 @@ export default function LandingPage() {
             {[
               'In 1683, Thomas Holme laid a grid across a swampy river peninsula and called it Philadelphia. As William Penn\'s Surveyor General, he didn\'t draw mere lines on parchment - he mapped a future, ensuring the city would grow with intentionality.',
               null, // spacer for inline highlight
-              'Three hundred and forty-two years later, that grid still exists - but stretching across it are over 21,000 vacant properties, 4,000+ code violations, and thousands of eviction filings. The city Thomas Holme imagined is in crisis.',
-              'The Holmes Project carries his name as both tribute and mission. Every vacant building, every blight score, every eviction filing is a data point in a new survey of the city we inherited.',
+              'Three hundred and forty-two years later, that grid still exists - but stretching across it are vacant lots, deteriorating buildings, and a steady stream of code violations. The city Thomas Holme imagined is under strain.',
+              'The Holmes Project carries his name as both tribute and mission. Every flagged parcel, every code violation, every blight score is a data point in a new survey of the city we inherited.',
             ].filter(Boolean).map((text, i) => (
               <motion.p key={i} className="text-sm leading-relaxed"
                 style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.8 }}

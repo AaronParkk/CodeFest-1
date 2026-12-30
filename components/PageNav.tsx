@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -34,6 +35,18 @@ function CompassLogo() {
 }
 
 export default function PageNav() {
+  // Date the housing data was last pulled, read from the database (not a live feed)
+  const [dataDate, setDataDate] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/stats')
+      .then(r => r.json())
+      .then(data => {
+        if (data.last_ingestion) {
+          setDataDate(new Date(data.last_ingestion).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' }));
+        }
+      })
+      .catch(() => {});
+  }, []);
   const pathname = usePathname();
   const onDeadZoneMap = pathname === '/signal/map';
 
@@ -123,7 +136,7 @@ export default function PageNav() {
             })}
           </div>
 
-          {/* Right - live dot */}
+          {/* Right - challenge links */}
           <div className="ml-auto hidden items-center gap-2 sm:flex">
             <Link
               href="/glass-box"
@@ -153,17 +166,14 @@ export default function PageNav() {
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <motion.div
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: '#00E5A0' }}
-              animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
-              transition={{ duration: 2.5, repeat: Infinity }}
-            />
-            <span className="text-[10px] hidden sm:block" style={{ fontFamily: 'JetBrains Mono', color: 'var(--text-muted)' }}>
-              Live Data
-            </span>
-          </div>
+          {dataDate && (
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--gold)' }} />
+              <span className="text-[10px] hidden sm:block" style={{ fontFamily: 'JetBrains Mono', color: 'var(--text-muted)' }}>
+                Data: {dataDate}
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </motion.nav>

@@ -1,5 +1,6 @@
 'use client';
 
+import ExperimentalScoreNote from '@/components/ExperimentalScoreNote';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -221,6 +222,7 @@ export default function SignalPage() {
               <p className="mt-4 max-w-3xl text-sm leading-7 sm:text-base" style={{ color: 'rgba(255,255,255,0.78)', fontFamily: 'DM Sans, sans-serif' }}>
                 Holmes now stretches beyond housing intelligence. This challenge surface ingests Philadelphia connectivity data, scores tract-level access risk, maps public Wi-Fi resilience, and gives judges an operational view of where digital frustration is likely to hit hardest.
               </p>
+              <ExperimentalScoreNote className="mt-5 max-w-3xl" />
 
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link

@@ -59,11 +59,11 @@ export default function StatsBar({ onOpenChat }: StatsBarProps) {
   const violCount = parseInt(stats?.violations || '0');
   const evictCount = parseInt(stats?.evictions || '0');
   const lastSurvey = stats?.last_ingestion
-    ? new Date(stats.last_ingestion).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    ? new Date(stats.last_ingestion).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric' })
     : 'Pending';
 
   const tickerItems = [
-    <span key="1">✦ <StatNumber value={vacantCount} /> Vacant Properties</span>,
+    <span key="1">✦ <StatNumber value={vacantCount} /> Flagged Properties</span>,
     <span key="sep1" style={{ color: 'var(--electric)' }}> ◈ </span>,
     <span key="2"><StatNumber value={violCount} /> Code Violations</span>,
     <span key="sep2" style={{ color: 'var(--electric)' }}> ◈ </span>,

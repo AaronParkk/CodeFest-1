@@ -18,8 +18,8 @@ interface ChatDrawerProps {
 
 const STARTER_PROMPTS = [
   'Which neighborhoods have the highest blight concentration?',
-  'What are the most effective interventions for vacant properties in Kensington?',
-  'Explain the link between evictions and property vacancy in Philadelphia.',
+  'What interventions could help flagged properties in Kensington?',
+  'What does the blight score measure, and what are its limits?',
   'Which zip codes have the most L&I violations?',
   'Compare Philadelphia\'s vacancy crisis to Detroit and Baltimore.',
   'Explain what I am looking at on the map in plain English.',
@@ -194,7 +194,7 @@ export default function ChatDrawer({ isOpen, onClose, mapContext }: ChatDrawerPr
                       Ask Holmes about Philadelphia
                     </p>
                     <p className="text-sm" style={{ color: 'var(--text-muted)', fontFamily: 'Playfair Display', fontStyle: 'italic' }}>
-                      Vacancy · Blight · Signal Risk · Policy · Audit
+                      Housing · Blight · Signal Risk · Policy · Audit
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-2xl">

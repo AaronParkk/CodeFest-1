@@ -243,7 +243,7 @@ function formatNeighborhoodName(name: string) {
 }
 
 interface NeighborhoodStats {
-  vacant: number;
+  flagged: number;
   violations: number;
   avgBlight: number;
   critical: number;
@@ -343,16 +343,19 @@ function NeighborhoodView({ name, onClose }: { name: string; onClose: () => void
       </div>
 
       {/* Database stats - the same numbers Holmes AI is given */}
-      {stats && stats.vacant > 0 && (
+      {stats && stats.flagged > 0 && (
         <div className="p-4 pb-0 flex flex-col items-center gap-3">
           <RiskGauge score={stats.avgBlight} />
           <p className="text-[10px] text-center" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
-            Average blight score of tracked properties
+            Average blight score of flagged properties (one per address)
             {stats.rank ? ` · ranked #${stats.rank} of ${totalRanked} (#1 = highest)` : ' · too few properties to rank'}
+          </p>
+          <p className="text-[9px] text-center italic" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
+            Screening estimate based mostly on assessed value, not proof of blight.
           </p>
           <div className="grid grid-cols-3 gap-2 w-full">
             {[
-              { label: 'Tracked', value: stats.vacant },
+              { label: 'Flagged', value: stats.flagged },
               { label: 'High 60+', value: stats.high },
               { label: 'Violations', value: stats.violations },
             ].map(stat => (
@@ -455,7 +458,7 @@ export default function DetailPanel({ property, neighborhood, onClose }: DetailP
                 <div className="p-4 pb-3" style={{ borderBottom: '1px solid rgba(177,59,255,0.15)' }}>
                   <div className="flex items-start justify-between mb-1">
                     <p className="text-[10px] uppercase tracking-widest" style={{ color: 'var(--text-muted)', fontFamily: 'Syne' }}>
-                      Vacant Property
+                      Flagged Property
                     </p>
                     <button
                       onClick={onClose}
@@ -504,7 +507,7 @@ export default function DetailPanel({ property, neighborhood, onClose }: DetailP
                     {
                       icon: <AlertTriangle size={11} />,
                       label: 'Category',
-                      value: property.category || 'Vacant',
+                      value: property.category || 'Unknown',
                     },
                   ].map(stat => (
                     <div

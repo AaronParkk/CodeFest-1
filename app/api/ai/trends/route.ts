@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { formatAiError, HOLMES_GROUNDING_PROMPT, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
-import { blightTier, RISK_SCALE_NOTE } from '@/lib/housing-stats';
+import { cityFacts, FLAGGED_DEFINITION, RISK_SCALE_NOTE } from '@/lib/housing-stats';
 import { query } from '@/lib/db/index';
 import { retrieveContext, formatRagContext } from '@/lib/rag';
 
@@ -8,44 +8,32 @@ export async function POST(req: NextRequest) {
   try {
     const { question } = await req.json();
 
-    const q = question || 'Analyze the current trends in Philadelphia housing crisis data and provide key insights.';
+    // There is no historical series in the database, so the default asks for a snapshot, not trends.
+    const q = question || 'Summarize what the current Philadelphia housing data shows, its key patterns, and its limits.';
 
-    // RAG + live stats in parallel
-    const [vbStats, violStats, evictStats, ragChunks] = await Promise.all([
-      query<{ total: string; avg_blight: string; critical: string }>(
-        `SELECT COUNT(*) as total, AVG(blight_score) as avg_blight,
-                SUM(CASE WHEN blight_score >= 80 THEN 1 ELSE 0 END) as critical
-         FROM vacant_buildings`
-      ).catch(() => []),
-      query<{ total: string; structural: string; electrical: string; sanitation: string }>(
-        `SELECT COUNT(*) as total,
-                SUM(CASE WHEN violation_type ILIKE '%struct%' OR violation_type ILIKE '%exterior%' THEN 1 ELSE 0 END) as structural,
-                SUM(CASE WHEN violation_type ILIKE '%electr%' THEN 1 ELSE 0 END) as electrical,
-                SUM(CASE WHEN violation_type ILIKE '%sanit%' OR violation_type ILIKE '%rodent%' THEN 1 ELSE 0 END) as sanitation
-         FROM violations`
-      ).catch(() => []),
+    // Same per-address facts the chat uses, so counts here match the map, chart, and chat.
+    const [city, evictStats, ragChunks] = await Promise.all([
+      cityFacts().catch(() => ''),
       query<{ total: string; avg_amount: string }>(
         `SELECT COUNT(*) as total, AVG(amount) as avg_amount FROM evictions`
       ).catch(() => []),
       retrieveContext(q, 6),
     ]);
 
-    const vb = vbStats[0] ?? {};
-    const vi = violStats[0] ?? {};
     const ev = evictStats[0] ?? {};
     const ragContext = formatRagContext(ragChunks);
 
-    const avgBlight = Math.round(parseFloat(vb.avg_blight || '0'));
     const dataContext = `
 
 --- Database facts (authoritative) ---
 ${RISK_SCALE_NOTE}
-- Vacant properties: ${vb.total || 0} (avg blight: ${avgBlight}/100, ${blightTier(avgBlight)} risk; critical: ${vb.critical || 0})
-- Code violations: ${vi.total || 0} (structural: ${vi.structural || 0}, electrical: ${vi.electrical || 0}, sanitation: ${vi.sanitation || 0})${
+${FLAGGED_DEFINITION}
+${city}${
       Number(ev.total) > 0
-        ? `\n- Eviction filings: ${ev.total} (avg judgment: $${Math.round(parseFloat(ev.avg_amount || '0'))})`
+        ? `\nEviction filings: ${ev.total} (avg judgment: $${Math.round(parseFloat(ev.avg_amount || '0'))})`
         : ''
     }
+The database holds a single snapshot with no history, so do not describe changes over time. Violation records carry only a notice type, not a category such as structural or electrical, so do not characterize violations by category.
 ---`;
 
     return await streamHolmesText({

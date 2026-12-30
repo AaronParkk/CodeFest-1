@@ -189,7 +189,7 @@ export default function Navbar({ lastIngestion }: NavbarProps) {
                   {isDataFresh
                     ? 'LIVE'
                     : lastIngestion
-                      ? `DATA ${new Date(lastIngestion).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}`
+                      ? `DATA ${new Date(lastIngestion).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }).toUpperCase()}`
                       : 'CACHE'}
                 </span>
               </motion.div>

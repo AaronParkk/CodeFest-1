@@ -1,5 +1,6 @@
 'use client';
 
+import ExperimentalScoreNote from '@/components/ExperimentalScoreNote';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -250,6 +251,7 @@ export default function SignalMapPage() {
               <p className="max-w-2xl text-sm leading-6" style={{ color: 'rgba(255,255,255,0.76)', fontFamily: 'DM Sans, sans-serif' }}>
                 Click a tract to understand why it scores higher or lower. Click a Wi-Fi dot to see what that site is, what listed speed means, and why it matters to residents.
               </p>
+              <ExperimentalScoreNote className="mt-3 max-w-2xl" />
             </motion.div>
 
             <motion.aside
