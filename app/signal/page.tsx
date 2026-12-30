@@ -79,6 +79,12 @@ const LAYER_NOTES = [
   },
 ];
 
+// The ACS tract source stores shares as fractions (0.21 = 21%).
+function formatPct(value: string | number | undefined) {
+  const numeric = Number(value || 0);
+  return `${(numeric <= 1 ? numeric * 100 : numeric).toFixed(1)}%`;
+}
+
 function tierTone(tier: string) {
   if (tier === 'critical') return '#FF2D55';
   if (tier === 'high') return '#FF6B35';
@@ -372,7 +378,7 @@ export default function SignalPage() {
                             Access stress
                           </p>
                           <p className="text-sm text-white" style={{ fontFamily: 'DM Sans, sans-serif' }}>
-                            {Number(zone.pct_no_internet || 0).toFixed(1)}% of households report no internet access.
+                            {formatPct(zone.pct_no_internet)} of households report no internet access.
                           </p>
                         </div>
                         <div className="rounded-2xl px-4 py-3" style={{ background: 'rgba(255,255,255,0.03)' }}>
@@ -558,7 +564,7 @@ export default function SignalPage() {
                             </div>
                             <div className="text-sm font-bold text-white" style={{ fontFamily: 'Syne, sans-serif' }}>{connRisk}/100</div>
                             <div className="text-[9px] mt-0.5" style={{ color: 'rgba(255,255,255,0.44)', fontFamily: 'DM Sans, sans-serif' }}>
-                              {Number(area.pct_no_internet || 0).toFixed(1)}% no internet
+                              {formatPct(area.pct_no_internet)} no internet
                             </div>
                           </div>
                           <div className="rounded-xl px-3 py-2" style={{ background: 'rgba(177,59,255,0.06)' }}>

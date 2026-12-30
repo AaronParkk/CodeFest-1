@@ -59,7 +59,7 @@ export default function StatsBar({ onOpenChat }: StatsBarProps) {
   const violCount = parseInt(stats?.violations || '0');
   const evictCount = parseInt(stats?.evictions || '0');
   const lastSurvey = stats?.last_ingestion
-    ? new Date(stats.last_ingestion).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    ? new Date(stats.last_ingestion).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : 'Pending';
 
   const tickerItems = [
@@ -67,11 +67,14 @@ export default function StatsBar({ onOpenChat }: StatsBarProps) {
     <span key="sep1" style={{ color: 'var(--electric)' }}> ◈ </span>,
     <span key="2"><StatNumber value={violCount} /> Code Violations</span>,
     <span key="sep2" style={{ color: 'var(--electric)' }}> ◈ </span>,
-    <span key="3"><StatNumber value={evictCount} /> Eviction Filings</span>,
-    <span key="sep3" style={{ color: 'var(--electric)' }}> ◈ </span>,
+    // Eviction filings have no live source yet - only show the count once data exists.
+    ...(evictCount > 0 ? [
+      <span key="3"><StatNumber value={evictCount} /> Eviction Filings</span>,
+      <span key="sep3" style={{ color: 'var(--electric)' }}> ◈ </span>,
+    ] : []),
     <span key="4" style={{ color: 'var(--text-secondary)' }}>Serving Philadelphia Since 1683</span>,
     <span key="sep4" style={{ color: 'var(--electric)' }}> ◈ </span>,
-    <span key="5" style={{ color: 'var(--text-secondary)' }}>Last Survey: <span style={{ color: 'var(--gold)', fontFamily: 'JetBrains Mono' }}>{lastSurvey}</span></span>,
+    <span key="5" style={{ color: 'var(--text-secondary)' }}>Housing data as of <span style={{ color: 'var(--gold)', fontFamily: 'JetBrains Mono' }}>{lastSurvey}</span></span>,
     <span key="sep5" style={{ color: 'var(--electric)' }}> ◈ </span>,
   ];
 

@@ -1,34 +1,31 @@
 import { NextRequest } from 'next/server';
-import { formatAiError, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
-import { query } from '@/lib/db';
+import { formatAiError, HOLMES_GROUNDING_PROMPT, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
+import { cityFacts, describeNeighborhood, getNeighborhoodRanking, getNeighborhoodStats, RISK_SCALE_NOTE } from '@/lib/housing-stats';
 
 export async function POST(req: NextRequest) {
   try {
     const { neighborhood } = await req.json();
 
-    let statsStr = '';
+    const facts: string[] = [RISK_SCALE_NOTE];
+    const city = await cityFacts().catch(() => '');
+    if (city) facts.push(city);
     if (neighborhood) {
-      try {
-        const rows = await query<{ vacant: string; violations: string; evictions: string }>(
-          `SELECT (SELECT COUNT(*) FROM vacant_buildings WHERE address ILIKE $1) as vacant,
-                  (SELECT COUNT(*) FROM violations WHERE address ILIKE $1) as violations,
-                  (SELECT COUNT(*) FROM evictions WHERE address ILIKE $1) as evictions`,
-          [`%${neighborhood}%`]
-        );
-        if (rows[0]) {
-          statsStr = `\nNeighborhood data - Vacant: ${rows[0].vacant}, Violations: ${rows[0].violations}, Evictions: ${rows[0].evictions}`;
-        }
-      } catch { /* ignore */ }
+      const [stats, ranking] = await Promise.all([
+        getNeighborhoodStats(neighborhood).catch(() => null),
+        getNeighborhoodRanking().catch(() => null),
+      ]);
+      if (stats) facts.push(describeNeighborhood(stats, ranking?.ranked.length ?? 0));
     }
+    const statsStr = `\n\n--- Database facts (authoritative) ---\n${facts.join('\n')}\n---`;
 
     const prompt = `Generate a structured policy brief for Philadelphia${neighborhood ? ` focusing on ${neighborhood}` : ' citywide'}.${statsStr}
 
 Format as:
 ## Executive Summary
-(2-3 sentences on the housing crisis severity)
+(2-3 sentences on the housing situation, using only the database facts above)
 
 ## Top 3 Recommended Interventions
-For each: name, estimated cost/impact, timeline, and precedent from comparable city (Detroit Land Bank, Baltimore Vacants to Value, Cleveland Land Reutilization Program).
+For each: name, what it is designed to do, a realistic timeline, and a precedent from a comparable city (Detroit Land Bank, Baltimore Vacants to Value, Cleveland Land Reutilization Program). Do not predict or quantify outcomes.
 
 ## Implementation Priorities
 Quick wins (0-6 months), medium-term (6-18 months), long-term structural change.
@@ -40,7 +37,7 @@ Be specific, actionable, and grounded in Philadelphia's existing programs and po
 
     return await streamHolmesText({
       messages: [
-        { role: 'system', content: HOLMES_SYSTEM_PROMPT },
+        { role: 'system', content: HOLMES_SYSTEM_PROMPT + HOLMES_GROUNDING_PROMPT },
         { role: 'user', content: prompt },
       ],
       maxTokens: 1500,

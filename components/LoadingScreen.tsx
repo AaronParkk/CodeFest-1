@@ -12,7 +12,6 @@ const SOURCES = [
   { name: 'Vacant Land', key: 'vacant_land' },
   { name: 'Property Assessments', key: 'property_assessments' },
   { name: 'L&I Violations', key: 'violations' },
-  { name: 'Eviction Filings', key: 'evictions' },
   { name: 'Neighborhood Boundaries', key: 'neighborhoods' },
 ];
 

@@ -13,17 +13,17 @@ const PhillyMap = dynamic(() => import('@/components/PhillyMap'), { ssr: false }
 const LoadingScreen = dynamic(() => import('@/components/LoadingScreen'), { ssr: false });
 
 const INITIAL_LAYERS: LayerConfig[] = [
-  { key: 'vacant_parcels', label: 'Vacant Parcels', icon: '🏚', color: '#B13BFF', enabled: false, opacity: 1 },
+  { key: 'vacant_parcels', label: 'Vacant Parcels', icon: '🏚', color: '#8B2EFF', enabled: false, opacity: 1 },
   { key: 'blight_scores', label: 'Blight Risk Scores', icon: '⚠️', color: '#FF6B35', enabled: true, opacity: 0.9 },
-  { key: 'neighborhoods', label: 'Neighborhood Bounds', icon: '🗺', color: '#471396', enabled: true, opacity: 0.6 },
-  { key: 'violations', label: 'Code Violations', icon: '🔴', color: '#FF2D55', enabled: false, opacity: 0.8 },
+  { key: 'neighborhoods', label: 'Neighborhoods', icon: '🗺', color: '#471396', enabled: true, opacity: 0.6 },
+  { key: 'violations', label: 'Code Violations', icon: '🔴', color: '#D48BFF', enabled: false, opacity: 0.8 },
 ];
 
 interface SelectedProperty {
   id: number;
   parcel_id: string;
   address: string;
-  owner?: string;
+  owner_type?: string;
   lat: number;
   lng: number;
   market_value?: number;
@@ -95,7 +95,7 @@ export default function Home() {
           blight_score: selectedProperty.blight_score,
           category: selectedProperty.category,
           zip_code: selectedProperty.zip_code,
-          owner: selectedProperty.owner,
+          owner_type: selectedProperty.owner_type,
           violation_count: selectedProperty.violations?.length || 0,
         }
       : null,

@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { formatAiError, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
+import { formatAiError, HOLMES_GROUNDING_PROMPT, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
+import { blightTier, RISK_SCALE_NOTE } from '@/lib/housing-stats';
 import { retrieveContext, formatRagContext } from '@/lib/rag';
 
 export async function POST(req: NextRequest) {
@@ -10,31 +11,34 @@ export async function POST(req: NextRequest) {
       return Response.json({ error: 'property required' }, { status: 400 });
     }
 
-    const blightScore = property.blight_score || 0;
-    const riskTier = blightScore >= 80 ? 'CRITICAL' : blightScore >= 60 ? 'HIGH' : blightScore >= 40 ? 'MEDIUM' : 'LOW';
+    const blightScore = Number(property.blight_score) || 0;
+    const riskTier = blightTier(blightScore);
 
     // Retrieve similar properties and neighborhood context from RAG
     const ragQuery = `vacant property ${property.address} blight score ${blightScore} ${riskTier} risk ${property.zip_code || ''} violations`;
     const ragChunks = await retrieveContext(ragQuery, 5);
     const ragContext = formatRagContext(ragChunks);
 
-    const prompt = `Analyze this Philadelphia property's blight risk, then give the 2-3 most actionable interventions.
+    // owner_type is a category computed server-side; raw owner names are never sent.
+    const prompt = `Explain this Philadelphia property's blight risk in 2-3 sentences, then list 2-3 interventions worth exploring as short bullets.
 
-Property:
+--- Database facts (authoritative) ---
+${RISK_SCALE_NOTE}
 - Address: ${property.address}
-- Owner: ${property.owner || 'Unknown'}
+- Owner category: ${property.owner_type || 'Unknown'}
 - Market Value: ${property.market_value ? `$${parseInt(property.market_value).toLocaleString()}` : 'Unknown'}
 - Blight Score: ${blightScore}/100 (${riskTier} risk)
 - Category: ${property.category || 'Unknown'}
-- Violations: ${property.violations?.length || 0} recorded`;
+- Violations: ${property.violations?.length || 0} recorded
+---`;
 
     return await streamHolmesText({
       messages: [
-        { role: 'system', content: HOLMES_SYSTEM_PROMPT + ragContext },
+        { role: 'system', content: HOLMES_SYSTEM_PROMPT + HOLMES_GROUNDING_PROMPT + ragContext },
         { role: 'user', content: prompt },
       ],
       maxTokens: 500,
-      temperature: 0.6,
+      temperature: 0.3,
     });
   } catch (error) {
     return new Response(formatAiError(error), {

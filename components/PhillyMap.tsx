@@ -9,7 +9,7 @@ const MAP_CENTER: [number, number] = [39.9526, -75.1652];
 const MAP_ZOOM = 13;
 
 interface MapProperty {
-  id: number; parcel_id: string; address: string; owner: string;
+  id: number; parcel_id: string; address: string; owner_type: string;
   lat: number; lng: number; market_value?: number; total_area?: number;
   zip_code?: string; blight_score: number; category?: string;
 }

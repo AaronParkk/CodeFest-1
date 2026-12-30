@@ -1,5 +1,12 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
+import { ownerType } from '@/lib/housing-stats';
+
+// Replace raw owner names with a coarse category before anything leaves the server.
+function withOwnerType<T extends Record<string, unknown>>(row: T) {
+  const { owner, ...rest } = row;
+  return { ...rest, owner_type: ownerType(owner) };
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -31,7 +38,7 @@ export async function GET(req: NextRequest) {
          GROUP BY vb.id`,
         [parcelId]
       );
-      return Response.json(rows[0] || null);
+      return Response.json(rows[0] ? withOwnerType(rows[0]) : null);
     }
 
     let whereClause = 'WHERE lat IS NOT NULL AND lng IS NOT NULL';
@@ -39,7 +46,7 @@ export async function GET(req: NextRequest) {
 
     if (search) {
       params.push(`%${search}%`);
-      whereClause += ` AND (address ILIKE $${params.length} OR owner ILIKE $${params.length} OR zip_code ILIKE $${params.length})`;
+      whereClause += ` AND (address ILIKE $${params.length} OR zip_code ILIKE $${params.length})`;
     }
 
     if (riskTier) {
@@ -72,7 +79,7 @@ export async function GET(req: NextRequest) {
     );
 
     return Response.json({
-      properties: rows,
+      properties: rows.map(withOwnerType),
       total: parseInt(countRows[0]?.total || '0'),
     });
   } catch (err) {

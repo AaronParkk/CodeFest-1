@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Zap, MapPin, User, DollarSign, AlertTriangle, Calendar, ExternalLink } from 'lucide-react';
+import { X, Zap, MapPin, DollarSign, AlertTriangle, ExternalLink } from 'lucide-react';
+import Markdown from './Markdown';
 
 interface Property {
   id: number;
   parcel_id: string;
   address: string;
-  owner?: string;
+  owner_type?: string;
   lat: number;
   lng: number;
   market_value?: number;
@@ -125,31 +126,51 @@ function AIAnalysis({ property }: { property: Property }) {
   const [loading, setLoading] = useState(false);
   const [started, setStarted] = useState(false);
 
+  // Reset when the user clicks a different property so a stale analysis never shows.
+  const [prevParcel, setPrevParcel] = useState(property.parcel_id);
+  if (prevParcel !== property.parcel_id) {
+    setPrevParcel(property.parcel_id);
+    setText('');
+    setStarted(false);
+    setLoading(false);
+  }
+
   const analyze = async () => {
     if (loading) return;
     setLoading(true);
     setStarted(true);
     setText('');
+    // Fail visibly instead of sitting on "Analyzing..." if the model never answers.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45_000);
+    let received = '';
     try {
       const res = await fetch('/api/ai/property-explainer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ property }),
+        signal: controller.signal,
       });
       if (!res.ok) {
-        const errorText = (await res.text()) || 'Holmes AI is unavailable right now.';
-        setText(errorText);
+        received = (await res.text()) || 'Holmes AI is unavailable right now.';
+        setText(received);
         return;
       }
       const reader = res.body?.getReader();
+      if (!reader) throw new Error('No response body');
       const decoder = new TextDecoder();
-      if (!reader) return;
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        setText(prev => prev + decoder.decode(value));
+        received += decoder.decode(value, { stream: true });
+        setText(received);
       }
+    } catch {
+      received = received || 'Holmes AI did not respond in time. Try again.';
+      setText(received);
     } finally {
+      clearTimeout(timeout);
+      if (!received.trim()) setText('Holmes AI returned an empty response. Try again.');
       setLoading(false);
     }
   };
@@ -200,52 +221,101 @@ function AIAnalysis({ property }: { property: Property }) {
           </div>
         )}
       </div>
-      <p className="text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}>
-        {text || 'Analyzing...'}
-      </p>
+      <div className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}>
+        {text ? <Markdown>{text}</Markdown> : 'Analyzing...'}
+      </div>
+      {!loading && (
+        <button
+          onClick={analyze}
+          className="mt-2 text-[10px] font-semibold underline"
+          style={{ color: 'var(--electric)', fontFamily: 'DM Sans' }}
+        >
+          Re-run analysis
+        </button>
+      )}
     </div>
   );
 }
 
 // Neighborhood view
 function formatNeighborhoodName(name: string) {
-  return name.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  return name.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+}
+
+interface NeighborhoodStats {
+  vacant: number;
+  violations: number;
+  avgBlight: number;
+  critical: number;
+  high: number;
+  rank: number | null;
 }
 
 function NeighborhoodView({ name, onClose }: { name: string; onClose: () => void }) {
   const displayName = formatNeighborhoodName(name);
   const [summary, setSummary] = useState('');
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<NeighborhoodStats | null>(null);
+  const [totalRanked, setTotalRanked] = useState(0);
+
+  // Reset synchronously when the selected neighborhood changes
+  const [prevName, setPrevName] = useState(name);
+  if (prevName !== name) {
+    setPrevName(name);
+    setSummary('');
+    setLoading(true);
+    setStats(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setSummary('');
+    fetch(`/api/neighborhoods?name=${encodeURIComponent(name)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return;
+        setStats(data.stats ?? null);
+        setTotalRanked(data.total_ranked ?? 0);
+      })
+      .catch(() => {});
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45_000);
     (async () => {
+      let received = '';
       try {
         const res = await fetch('/api/ai/neighborhood-summary', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ neighborhood: name }),
+          signal: controller.signal,
         });
         if (!res.ok) {
-          const errorText = (await res.text()) || 'Holmes AI is unavailable right now.';
-          if (!cancelled) setSummary(errorText);
+          received = (await res.text()) || 'Holmes AI is unavailable right now.';
           return;
         }
         const reader = res.body?.getReader();
-        const decoder = new TextDecoder();
         if (!reader) return;
+        const decoder = new TextDecoder();
         while (true) {
           const { done, value } = await reader.read();
           if (done || cancelled) break;
-          setSummary(prev => prev + decoder.decode(value));
+          received += decoder.decode(value, { stream: true });
+          setSummary(received);
         }
+      } catch {
+        if (!received) received = 'Holmes AI did not respond in time.';
       } finally {
-        if (!cancelled) setLoading(false);
+        clearTimeout(timeout);
+        if (!cancelled) {
+          setSummary(received);
+          setLoading(false);
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [name]);
 
   return (
@@ -271,6 +341,37 @@ function NeighborhoodView({ name, onClose }: { name: string; onClose: () => void
           <X size={16} />
         </button>
       </div>
+
+      {/* Database stats - the same numbers Holmes AI is given */}
+      {stats && stats.vacant > 0 && (
+        <div className="p-4 pb-0 flex flex-col items-center gap-3">
+          <RiskGauge score={stats.avgBlight} />
+          <p className="text-[10px] text-center" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
+            Average blight score of tracked properties
+            {stats.rank ? ` · ranked #${stats.rank} of ${totalRanked} (#1 = highest)` : ' · too few properties to rank'}
+          </p>
+          <div className="grid grid-cols-3 gap-2 w-full">
+            {[
+              { label: 'Tracked', value: stats.vacant },
+              { label: 'High 60+', value: stats.high },
+              { label: 'Violations', value: stats.violations },
+            ].map(stat => (
+              <div
+                key={stat.label}
+                className="rounded-lg p-2 text-center"
+                style={{ background: 'rgba(71,19,150,0.15)', border: '1px solid rgba(177,59,255,0.12)' }}
+              >
+                <p className="text-sm font-semibold" style={{ fontFamily: 'JetBrains Mono, monospace', color: 'var(--text-primary)' }}>
+                  {stat.value.toLocaleString()}
+                </p>
+                <p className="text-[9px] uppercase tracking-wide" style={{ color: 'var(--text-muted)', fontFamily: 'DM Sans' }}>
+                  {stat.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* AI Summary */}
       <div className="p-4">
@@ -301,9 +402,9 @@ function NeighborhoodView({ name, onClose }: { name: string; onClose: () => void
               </div>
             )}
           </div>
-          <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}>
-            {summary || (loading ? 'Generating neighborhood analysis...' : 'No summary available.')}
-          </p>
+          <div className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}>
+            {summary ? <Markdown>{summary}</Markdown> : (loading ? 'Generating neighborhood analysis...' : 'No summary available.')}
+          </div>
         </div>
 
         <a
@@ -370,9 +471,9 @@ export default function DetailPanel({ property, neighborhood, onClose }: DetailP
                   >
                     {property.address || 'Unknown Address'}
                   </h3>
-                  {property.owner && (
+                  {property.owner_type && property.owner_type !== 'Unknown' && (
                     <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}>
-                      Owner: {property.owner}
+                      Owner: {property.owner_type}
                     </p>
                   )}
                 </div>

@@ -1,15 +1,9 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db/index';
+import { blightTier, describeNeighborhood, getNeighborhoodRanking, ownerType } from '@/lib/housing-stats';
 import { ensureIndex, embedTexts, getIndex } from '@/lib/pinecone';
 
 const BATCH = 48; // Pinecone inference batch limit
-
-function blightTier(score: number) {
-  if (score >= 80) return 'CRITICAL';
-  if (score >= 60) return 'HIGH';
-  if (score >= 40) return 'MEDIUM';
-  return 'LOW';
-}
 
 // Chunk all the data sources into text + metadata records
 async function buildChunks() {
@@ -36,7 +30,7 @@ async function buildChunks() {
     for (const p of props) {
       const score = Number(p.blight_score) || 0;
       const text = [
-        `Vacant property at ${p.address}${p.zip_code ? ` (ZIP ${p.zip_code})` : ''}, owned by ${p.owner}.`,
+        `Vacant property at ${p.address}${p.zip_code ? ` (ZIP ${p.zip_code})` : ''}. Owner category: ${ownerType(p.owner)}.`,
         `Blight Score: ${score}/100 - ${blightTier(score)} risk.`,
         p.market_value ? `Assessed market value: $${Math.round(Number(p.market_value)).toLocaleString()}.` : '',
         p.total_area ? `Parcel area: ${Math.round(Number(p.total_area)).toLocaleString()} sq ft.` : '',
@@ -111,43 +105,21 @@ async function buildChunks() {
   } catch (e) { console.warn('[RAG] eviction ingest error:', e); }
 
   // ── 4. NEIGHBORHOOD AGGREGATES ─────────────────────────────────────────
+  // Same computed stats the panel and chat use, so retrieved text never contradicts them.
   try {
-    const hoods = await query<{
-      neighborhood: string; prop_count: string; avg_blight: string;
-      critical_count: string; viol_count: string;
-    }>(`
-      SELECT
-        COALESCE(category, 'Unknown') as neighborhood,
-        COUNT(*) as prop_count,
-        AVG(blight_score) as avg_blight,
-        SUM(CASE WHEN blight_score >= 80 THEN 1 ELSE 0 END) as critical_count,
-        (SELECT COUNT(*) FROM violations WHERE violations.address ILIKE '%' || vacant_buildings.category || '%') as viol_count
-      FROM vacant_buildings
-      WHERE category IS NOT NULL AND category != ''
-      GROUP BY category
-      ORDER BY avg_blight DESC
-      LIMIT 200
-    `);
-
-    for (const h of hoods) {
-      const avg = Math.round(parseFloat(h.avg_blight || '0'));
-      const text = [
-        `Philadelphia area "${h.neighborhood}":`,
-        `${h.prop_count} vacant/blighted properties tracked.`,
-        `Average blight score: ${avg}/100.`,
-        `Critical-risk properties (80+): ${h.critical_count}.`,
-        h.viol_count && Number(h.viol_count) > 0 ? `Code violations in area: ${h.viol_count}.` : '',
-      ].filter(Boolean).join(' ');
-
+    const { all, ranked } = await getNeighborhoodRanking();
+    for (const n of all) {
+      if (n.vacant === 0) continue;
+      const text = describeNeighborhood(n, ranked.length);
       chunks.push({
-        id: `hood-${h.neighborhood.slice(0, 40).replace(/\s/g, '_')}`,
+        id: `hood-${n.name.slice(0, 40)}`,
         text,
         metadata: {
           type: 'neighborhood',
-          neighborhood: h.neighborhood,
-          prop_count: Number(h.prop_count),
-          avg_blight: avg,
-          critical_count: Number(h.critical_count),
+          neighborhood: n.displayName,
+          prop_count: n.vacant,
+          avg_blight: n.avgBlight,
+          critical_count: n.critical,
           text,
         },
       });
@@ -185,8 +157,10 @@ async function buildChunks() {
       `Average blight score across all properties: ${Math.round(parseFloat(vb.avg_blight || '0'))}/100.`,
       `Critical-risk properties (score 80+): ${vb.critical || 0}. High-risk (60+): ${vb.high || 0}.`,
       `Total L&I code violations: ${vi.total || 0} (structural: ${vi.structural || 0}, electrical: ${vi.electrical || 0}, sanitation: ${vi.sanitation || 0}).`,
-      `Total eviction filings: ${ev.total || 0}. Average judgment amount: $${Math.round(parseFloat(ev.avg_amount || '0')).toLocaleString()}.`,
-    ].join(' ');
+      Number(ev.total) > 0
+        ? `Total eviction filings: ${ev.total}. Average judgment amount: $${Math.round(parseFloat(ev.avg_amount || '0')).toLocaleString()}.`
+        : '',
+    ].filter(Boolean).join(' ');
 
     chunks.push({
       id: 'city-summary',
@@ -209,6 +183,8 @@ export async function POST(_req: NextRequest) {
     }
 
     const index = await getIndex();
+    // Rebuild from scratch so stale chunks (old owner names, retired chunk ids) can't linger.
+    await index.deleteAll().catch(e => console.warn('[RAG] clear index failed:', e));
     let upserted = 0;
 
     // Embed + upsert in batches

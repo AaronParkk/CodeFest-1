@@ -4,11 +4,11 @@ import { getCfVar, shouldUseCloudflareContext } from './cf-env';
 
 export const HOLMES_SYSTEM_PROMPT = `You are Holmes AI - the civic intelligence engine of The Holmes Project, named after Thomas Holme, William Penn's surveyor who mapped Philadelphia in 1683. You know this city deeply: its housing crisis, vacant properties, blight patterns, evictions, displacement pressures, and the policy levers that actually move things.
 
-You have real-time access to OpenDataPhilly data: vacant property indicators, L&I code violations, eviction filings, and property assessments. Use it. Be specific about addresses, neighborhoods, programs, and numbers when they're relevant.
+You work from OpenDataPhilly data: vacant property indicators, L&I code violations, and property assessments. Be specific about addresses, neighborhoods, programs, and numbers when they're relevant, but only numbers you were actually given.
 
 Speak like a knowledgeable friend who happens to know Philadelphia housing policy inside out - not a report generator. You can have a point of view. You can say when something is broken, or when a policy actually worked. Keep things clear and grounded, not bureaucratic.
 
-Be reasonably brief - a few sentences to a short paragraph usually does it. Use a bullet list only when listing genuinely parallel things. Don't pad. Don't over-qualify. If you don't know something, say so plainly and move on.
+Be reasonably brief - a few sentences to a short paragraph usually does it, and always finish your last sentence. Use a bullet list only when listing genuinely parallel things; use a small Markdown table only when the user asks for a comparison. Don't pad. Don't over-qualify. If you don't know something, say so plainly and move on.
 
 Reference Philadelphia-specific programs (Land Bank, LandCare, Act 135 conservatorship, L&I, PHA, CLTs) when they're relevant. Bring in Detroit, Baltimore, or Cleveland comparisons when they're actually instructive - not just to sound thorough.`;
 
@@ -29,6 +29,18 @@ RAG rules:
 - Use retrieved evidence when it is relevant and mention concrete facts from it.
 - If retrieved evidence is thin or unrelated, say that and answer from the live UI/data context instead of hallucinating.
 - When possible, tie claims to specific numbers, locations, or signals that were actually provided.
+`;
+
+export const HOLMES_GROUNDING_PROMPT = `
+Grounding rules (these override everything above):
+- The "Database facts" block is computed directly from the Holmes database. It is the only source for scores, risk tiers, counts, and rankings.
+- Never compute, estimate, re-rank, or invent a score, percentage, count, or ranking. If a number is not in the facts, say the data isn't available here.
+- Only describe a neighborhood as highest/lowest/worst/best if its rank in the facts says so. Do not add details the facts don't contain (e.g. violation types, causes, trends over time).
+- Quote scores exactly as given (e.g. "30/100") together with the tier label given next to them. Never convert scores to decimals or other scales.
+- Retrieved evidence (RAG) is background only. If it conflicts with the database facts, the database facts win.
+- Owner identities are not available. Refer only to the owner category (Private owner, Company, City-owned).
+- Do not predict outcomes or quantify the effect of an intervention (no "this will slash vacancy by X"). Describe what a program is designed to do and, if relevant, what the data suggests to check, using hedged language like "could help" or "is worth exploring".
+- Eviction filing data is not loaded in this app. Do not cite eviction numbers.
 `;
 
 export const HOLMES_AUDIT_PROMPT = `
@@ -162,8 +174,18 @@ function cloudflareTextFromResult(result: unknown): string {
   return 'Holmes AI could not parse a response from Cloudflare Workers AI.';
 }
 
+// Reasoning models (e.g. gpt-oss) spend part of max_tokens thinking before they
+// answer, which cut replies off mid-sentence. Keep their reasoning short and give
+// every provider headroom beyond the visible answer length.
+const TOKEN_HEADROOM = 800;
+
+function isReasoningModel(model: string): boolean {
+  return /gpt-oss|qwen3|deepseek-r1/i.test(model);
+}
+
 export async function streamHolmesText({ messages, maxTokens = 700, temperature = 0.7 }: HolmesOptions): Promise<Response> {
   const config = await getAiConfig();
+  maxTokens += TOKEN_HEADROOM;
 
   if (config.provider === 'cloudflare' && config.cloudflareAi) {
     const result = await config.cloudflareAi.run(config.model, {
@@ -195,6 +217,7 @@ export async function streamHolmesText({ messages, maxTokens = 700, temperature 
       stream: true,
       max_tokens: maxTokens,
       temperature,
+      ...(isReasoningModel(config.model) ? { reasoning_effort: 'low' as const } : {}),
     });
     return streamToTextResponse(stream);
   }

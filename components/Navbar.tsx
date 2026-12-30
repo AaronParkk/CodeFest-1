@@ -186,7 +186,11 @@ export default function Navbar({ lastIngestion }: NavbarProps) {
                   transition={{ duration: 1.5, repeat: Infinity }}
                 />
                 <span className="text-[10px] font-semibold" style={{ color: isDataFresh ? '#00E5A0' : '#FFCC00', fontFamily: 'JetBrains Mono' }}>
-                  {isDataFresh ? 'LIVE' : 'CACHE'}
+                  {isDataFresh
+                    ? 'LIVE'
+                    : lastIngestion
+                      ? `DATA ${new Date(lastIngestion).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase()}`
+                      : 'CACHE'}
                 </span>
               </motion.div>
 

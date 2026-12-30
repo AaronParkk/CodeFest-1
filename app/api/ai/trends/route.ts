@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { formatAiError, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
+import { formatAiError, HOLMES_GROUNDING_PROMPT, HOLMES_SYSTEM_PROMPT, streamHolmesText } from '@/lib/ai';
+import { blightTier, RISK_SCALE_NOTE } from '@/lib/housing-stats';
 import { query } from '@/lib/db/index';
 import { retrieveContext, formatRagContext } from '@/lib/rag';
 
@@ -34,19 +35,26 @@ export async function POST(req: NextRequest) {
     const ev = evictStats[0] ?? {};
     const ragContext = formatRagContext(ragChunks);
 
+    const avgBlight = Math.round(parseFloat(vb.avg_blight || '0'));
     const dataContext = `
-Current Philadelphia Housing Data:
-- Vacant properties: ${vb.total || 0} (avg blight: ${Math.round(parseFloat(vb.avg_blight || '0'))}/100, critical: ${vb.critical || 0})
-- Code violations: ${vi.total || 0} (structural: ${vi.structural || 0}, electrical: ${vi.electrical || 0}, sanitation: ${vi.sanitation || 0})
-- Eviction filings: ${ev.total || 0} (avg judgment: $${Math.round(parseFloat(ev.avg_amount || '0'))})`;
+
+--- Database facts (authoritative) ---
+${RISK_SCALE_NOTE}
+- Vacant properties: ${vb.total || 0} (avg blight: ${avgBlight}/100, ${blightTier(avgBlight)} risk; critical: ${vb.critical || 0})
+- Code violations: ${vi.total || 0} (structural: ${vi.structural || 0}, electrical: ${vi.electrical || 0}, sanitation: ${vi.sanitation || 0})${
+      Number(ev.total) > 0
+        ? `\n- Eviction filings: ${ev.total} (avg judgment: $${Math.round(parseFloat(ev.avg_amount || '0'))})`
+        : ''
+    }
+---`;
 
     return await streamHolmesText({
       messages: [
-        { role: 'system', content: HOLMES_SYSTEM_PROMPT + ragContext + dataContext },
+        { role: 'system', content: HOLMES_SYSTEM_PROMPT + HOLMES_GROUNDING_PROMPT + ragContext + dataContext },
         { role: 'user', content: q },
       ],
       maxTokens: 700,
-      temperature: 0.7,
+      temperature: 0.4,
     });
   } catch (error) {
     return new Response(formatAiError(error), {

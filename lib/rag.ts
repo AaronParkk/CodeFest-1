@@ -49,7 +49,9 @@ export async function retrieveContext(query: string, topK = 4, timeoutMs = 4000)
 export function formatRagContext(chunks: RagChunk[]): string {
   if (chunks.length === 0) return '';
   const body = chunks
-    .map((c, i) => `[${i + 1}] (${c.type}, relevance ${c.score.toFixed(2)}) ${c.text}`)
+    // Search-similarity scores are deliberately left out: the model used to quote
+    // them (e.g. "0.86") as if they were blight scores or rankings.
+    .map((c, i) => `[${i + 1}] (${c.type}) ${c.text}`)
     .join('\n');
-  return `\n\n--- Retrieved Philadelphia evidence (RAG) ---\nUse this evidence when it is relevant. If the evidence is weak or unrelated, say so plainly instead of forcing it.\n${body}\n---`;
+  return `\n\n--- Retrieved Philadelphia evidence (RAG, background only) ---\nUse this evidence when it is relevant. If it is weak, unrelated, or conflicts with the database facts, ignore it.\n${body}\n---`;
 }

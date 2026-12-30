@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
+import { ownerType } from '@/lib/housing-stats';
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -83,6 +84,13 @@ export async function GET(req: NextRequest) {
       default:
         return Response.json({ error: 'Unknown layer' }, { status: 400 });
     }
+
+    // Raw owner names never leave the server; the UI shows a category instead.
+    rows = rows.map(row => {
+      if (!('owner' in row)) return row;
+      const { owner, ...rest } = row;
+      return { ...rest, owner_type: ownerType(owner) };
+    });
 
     return Response.json({ layer, count: rows.length, data: rows });
   } catch (err) {

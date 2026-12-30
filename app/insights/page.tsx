@@ -7,6 +7,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { TrendingUp, BarChart2, PieChart as PieIcon, Zap, Send } from 'lucide-react';
+import Markdown from '@/components/Markdown';
 import PageNav from '@/components/PageNav';
 
 const BLIGHT_BY_ZIP = [
@@ -191,9 +192,9 @@ export default function InsightsPage() {
               )}
             </div>
 
-            <p className="text-sm leading-relaxed mb-4 whitespace-pre-wrap" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.7 }}>
-              {aiInsight || (loadingInsight ? 'Analyzing data patterns...' : '')}
-            </p>
+            <div className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans', lineHeight: 1.7 }}>
+              {aiInsight ? <Markdown>{aiInsight}</Markdown> : (loadingInsight ? 'Analyzing data patterns...' : '')}
+            </div>
 
             <div className="flex gap-2">
               <label htmlFor="trend-question" className="sr-only">Ask about trends</label>

@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Zap, ChevronDown } from 'lucide-react';
+import { Send, Zap, ChevronDown } from 'lucide-react';
+import Markdown from './Markdown';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -93,7 +94,7 @@ export default function ChatDrawer({ isOpen, onClose, mapContext }: ChatDrawerPr
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        accumulated += decoder.decode(value);
+        accumulated += decoder.decode(value, { stream: true });
         setMessages([...newMessages, { role: 'assistant', content: accumulated }]);
       }
     } catch (err: unknown) {
@@ -238,11 +239,11 @@ export default function ChatDrawer({ isOpen, onClose, mapContext }: ChatDrawerPr
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <p
-                        className="text-sm leading-relaxed whitespace-pre-wrap"
+                      <div
+                        className={`text-sm leading-relaxed ${msg.role === 'user' ? 'whitespace-pre-wrap' : ''}`}
                         style={{ fontFamily: 'DM Sans, sans-serif' }}
                       >
-                        {msg.content}
+                        {msg.role === 'assistant' ? <Markdown>{msg.content}</Markdown> : msg.content}
                         {msg.role === 'assistant' && isStreaming && i === messages.length - 1 && (
                           <span className="inline-flex gap-0.5 ml-1 align-middle">
                             {[0, 1, 2].map(j => (
@@ -256,7 +257,7 @@ export default function ChatDrawer({ isOpen, onClose, mapContext }: ChatDrawerPr
                             ))}
                           </span>
                         )}
-                      </p>
+                      </div>
                     </motion.div>
                   </div>
                 ))

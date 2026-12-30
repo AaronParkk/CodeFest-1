@@ -16,7 +16,9 @@ export async function GET() {
         (SELECT COUNT(*) FROM violations) as violations,
         (SELECT COUNT(*) FROM evictions) as evictions,
         (SELECT COUNT(*) FROM neighborhoods) as neighborhoods,
-        (SELECT MAX(ingested_at) FROM ingestion_log WHERE status='success') as last_ingestion
+        (SELECT MAX(ingested_at) FROM ingestion_log
+         WHERE status='success'
+           AND source IN ('vacant_buildings','blighted_properties','low_value_properties','violations')) as last_ingestion
     `);
     return Response.json(stats[0] || {});
   } catch (err) {

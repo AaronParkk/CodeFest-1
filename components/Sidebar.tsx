@@ -209,7 +209,7 @@ export default function Sidebar({
 
         {/* LEGEND */}
         <div
-          className="mt-auto rounded-lg p-3"
+          className="mt-auto rounded-lg p-3 flex flex-col gap-3"
           style={{ background: 'rgba(9,0,64,0.6)', border: '1px solid rgba(177,59,255,0.1)' }}
         >
           <p
@@ -237,6 +237,31 @@ export default function Sidebar({
                     style={{ width: `${item.bar}%`, background: item.color }}
                   />
                 </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <p
+              className="text-[9px] font-bold tracking-widest uppercase"
+              style={{ fontFamily: 'Syne, sans-serif', color: 'var(--electric)' }}
+            >
+              Map Dots
+            </p>
+            {[
+              { color: '#8B2EFF', label: 'Vacant parcel', note: 'shown when risk coloring is off' },
+              { color: '#D48BFF', label: 'Code violation', note: 'L&I case, last 2 years' },
+              { color: '#5A1AB8', label: 'Neighborhood', note: 'click an outline for its summary', square: true },
+            ].map(item => (
+              <div key={item.label} className="flex items-start gap-2">
+                <span
+                  className={`mt-0.5 w-2.5 h-2.5 flex-shrink-0 ${item.square ? 'rounded-sm' : 'rounded-full'}`}
+                  style={{ background: item.color, border: '1px solid rgba(255,255,255,0.3)' }}
+                />
+                <span className="text-[10px] leading-tight" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}>
+                  {item.label}
+                  <span className="block text-[9px]" style={{ color: 'var(--text-muted)' }}>{item.note}</span>
+                </span>
               </div>
             ))}
           </div>

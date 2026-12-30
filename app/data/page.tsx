@@ -10,7 +10,7 @@ interface Property {
   id: number;
   parcel_id: string;
   address: string;
-  owner: string;
+  owner_type: string;
   lat: number;
   lng: number;
   market_value: number;
@@ -26,7 +26,7 @@ const PAGE_SIZE = 50;
 type SortKey = 'blight_score' | 'market_value' | 'address' | 'zip_code' | 'total_area';
 const COLUMNS: { label: string; key: SortKey | null }[] = [
   { label: 'Address',      key: 'address' },
-  { label: 'Owner',        key: null },
+  { label: 'Owner Type',   key: null },
   { label: 'ZIP',          key: 'zip_code' },
   { label: 'Market Value', key: 'market_value' },
   { label: 'Risk Score',   key: 'blight_score' },
@@ -93,8 +93,8 @@ export default function DataPage() {
 
   const downloadCSV = () => {
     if (!properties.length) return;
-    const headers = ['Parcel ID', 'Address', 'Owner', 'ZIP', 'Market Value', 'Blight Score', 'Category'];
-    const rows = properties.map(p => [p.parcel_id, p.address, p.owner, p.zip_code, p.market_value, p.blight_score, p.category]);
+    const headers = ['Parcel ID', 'Address', 'Owner Type', 'ZIP', 'Market Value', 'Blight Score', 'Category'];
+    const rows = properties.map(p => [p.parcel_id, p.address, p.owner_type, p.zip_code, p.market_value, p.blight_score, p.category]);
     const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = Object.assign(document.createElement('a'), {
       href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })),
@@ -222,7 +222,7 @@ export default function DataPage() {
               <input
                 id="prop-search"
                 type="search"
-                placeholder="Search address, owner, ZIP..."
+                placeholder="Search address or ZIP..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 className="flex-1 bg-transparent outline-none text-sm cursor-text"
@@ -337,8 +337,8 @@ export default function DataPage() {
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-xs truncate max-w-[140px]" style={{ color: 'var(--text-secondary)', fontFamily: 'DM Sans' }}
-                            title={prop.owner}>
-                            {prop.owner || '-'}
+                            title={prop.owner_type}>
+                            {prop.owner_type || '-'}
                           </p>
                         </td>
                         <td className="px-4 py-3">
